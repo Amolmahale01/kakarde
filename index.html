@@ -456,8 +456,8 @@ function pose(m,mode,t,ph){
 const LM=[
  {id:"hanuman-mandir",name:"हनुमान मंदिर",cat:"श्रद्धा",px:625,py:448,user:true,r:2.4,
   desc:["गावाच्या आत असलेले हनुमान मंदिर हे काकर्दे बुद्रुकमधील श्रद्धेचे मुख्य केंद्र आहे."],build:temple},
- {id:"nardi-mata",name:"नर्दी माता मंदिर",cat:"श्रद्धा",px:1215,py:34,user:true,r:1.5,far:true,
-  desc:["गावापासून सुमारे ३ किमी अंतरावर नर्दी माता मंदिर आहे. इथे पुरातन काळापासून पूजा-अर्चा आणि उत्सव होत आले आहेत.","मंदिर या नकाशाच्या बाहेर आहे, म्हणून इथे त्या दिशेची पाटी दाखवली आहे."],build:signpost},
+ {id:"nardi-mata",name:"नारदी माता मंदिर",cat:"श्रद्धा",px:1215,py:34,user:true,r:1.5,far:true,
+  desc:["गावापासून सुमारे ३ किमी अंतरावर नारदी  मंदिर आहे. इथे पुरातन काळापासून पूजा-अर्चा आणि उत्सव होत आले आहेत.","मंदिर या नकाशाच्या बाहेर आहे, म्हणून इथे त्या दिशेची पाटी दाखवली आहे."],build:signpost},
  {id:"kochra-mata",en:"Kochra Mata Mandir Bari",name:"कोचरा माता मंदिर, बारी",short:"कोचरा माता मंदिर",cat:"श्रद्धा",px:140,py:8,gmap:true,r:1.6,
   desc:["Google Maps वर \"Kochra Mata Mandir Bari\" नावाने नोंद असलेले मंदिर, गावाच्या उत्तरेकडील रस्त्याच्या टोकाला."],build:temple},
  {id:"zp-shala",name:"जिल्हा परिषद प्राथमिक शाळा",short:"जि. प. शाळा",cat:"शिक्षण",px:245,py:375,user:true,r:3.6,
@@ -499,7 +499,7 @@ function temple(g){
 }
 function signpost(g){
   const p=cyl(0.08,0.1,2.4,0x6b4a2b);p.position.y=1.2;g.add(p);
-  const s=sign(["नर्दी माता मंदिर","सुमारे ३ किमी →"],"#f4d03f","#4a2508",2.6,1.0,g,0,2.1,0,0); s.castShadow=true;
+  const s=sign(["नारदी  मंदिर","सुमारे ३ किमी →"],"#f4d03f","#4a2508",2.6,1.0,g,0,2.1,0,0); s.castShadow=true;
   box(1,0.6,1,0xe0702a,1.6,0.3,0.6,g); const c=new THREE.Mesh(new THREE.ConeGeometry(0.45,0.8,4),mat(0xe57c25));c.position.set(1.6,1,0.6);c.rotation.y=Math.PI/4;g.add(c);
   return 2.8;
 }
