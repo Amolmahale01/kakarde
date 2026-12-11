@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="काकर्दे बुद्रुक (शहादा, नंदुरबार) गावाचा लाइव्ह 3D नकाशा.">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>माझं गाव काकर्दे बुद्रुक</title>
+<meta name="claude:search" content="काकर्दे बुद्रुक (शहादा, नंदुरबार) गावाचा फिरवता येणारा 3D लघु-नकाशा. रस्ते, शेती, नदी, घरे आणि मंदिर, शाळा, ग्रामपंचायत, धरण, बस थांबा अशी ठिकाणे; त्यावर ट्रॅक्टर, बैलगाडी आणि मोटारसायकल फिरतात. दिवस-रात्र बदलता येते. Interactive 3D miniature village map in Marathi, like a toy diorama.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700&family=Tiro+Devanagari+Marathi&display=swap">
+<style>
+/* Layout: full-screen 3D diorama, floating paper-like panels at the edges */
+:root{
+  --bg:#dfe6e2; --panel:#fbfaf6; --ink:#1d2427; --muted:#5b6669; --line:#d3d8d0;
+  --accent:#b8561a; --accent-ink:#ffffff; --approx:#8a6d12; --gmap:#2c6aa8;
+  --display:"Tiro Devanagari Marathi","Mukta",serif;
+  --body:"Mukta","Noto Sans Devanagari",system-ui,sans-serif;
+  --shadow:0 6px 24px rgba(30,40,40,.16);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101619; --panel:#1a2226; --ink:#e8ece6; --muted:#9ba7a9; --line:#2c373b;
+  --accent:#ec8a46; --accent-ink:#1a1206; --approx:#e0bd55; --gmap:#78b3ec; --shadow:0 6px 24px rgba(0,0,0,.45); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101619; --panel:#1a2226; --ink:#e8ece6; --muted:#9ba7a9; --line:#2c373b;
+  --accent:#ec8a46; --accent-ink:#1a1206; --approx:#e0bd55; --gmap:#78b3ec; --shadow:0 6px 24px rgba(0,0,0,.45); color-scheme:dark}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+
+/* header */
+.bar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none;z-index:5}
+.bar>*{pointer-events:auto}
+.brand{padding:6px 14px 6px 12px;display:flex;flex-direction:column;line-height:1.15}
+.brand small{font-size:11px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.brand b{font-family:var(--display);font-weight:400;font-size:22px}
+.brand b i{font-style:normal;color:var(--accent)}
+.grow{flex:1}
+.tools{display:flex;gap:6px;padding:5px;flex-wrap:wrap}
+.tools button{border:0;background:transparent;padding:5px 12px;border-radius:9px;font-weight:500;font-size:14px}
+.tools button:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.tools button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+
+/* labels */
+#labels{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;pointer-events:auto;white-space:nowrap;font-size:13px;font-weight:500;
+  padding:2px 9px 2px 7px;border-radius:999px;background:var(--panel);border:1.5px solid var(--line);color:var(--ink);
+  display:flex;gap:5px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.15);transition:opacity .2s}
+.lbl .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.lbl.approx{border-style:dashed;border-color:var(--approx)}
+.lbl.gmap .dot{background:var(--gmap)}
+.lbl.small{font-size:12px;opacity:.92}
+.lbl.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+/* panels */
+.side{position:fixed;z-index:6;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 78px);
+  width:min(370px,calc(100vw - 24px));max-height:calc(100% - 100px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;padding:16px 18px 18px}
+.side h2{font-family:var(--display);font-weight:400;font-size:28px;line-height:1.2;margin:4px 0 6px;text-wrap:balance}
+.side p{margin:0 0 10px}
+.eyebrow{display:flex;gap:8px;align-items:center;font-size:12px;letter-spacing:.06em;color:var(--muted)}
+.x{margin-left:auto;border:1px solid var(--line);background:transparent;border-radius:8px;width:30px;height:30px;font-size:18px;line-height:1}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line)}
+.tag.approx{border-style:dashed;border-color:var(--approx);color:var(--approx)}
+.tag.gmap{border-color:var(--gmap);color:var(--gmap)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.chips span{background:color-mix(in srgb,var(--accent) 12%,transparent);padding:2px 10px;border-radius:999px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{border:1px solid var(--line);background:transparent;border-radius:9px;padding:6px 12px;font-size:14px;font-weight:500}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.meta{font-size:13px;color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.facts div{border-top:1px solid var(--line);padding-top:6px}
+.facts b{display:block;font-size:20px;font-variant-numeric:tabular-nums;font-family:var(--display);font-weight:400}
+.facts span{font-size:12px;color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.list button{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:transparent;padding:7px 8px;border-radius:9px}
+.list button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.list .cat{margin-left:auto;font-size:12px;color:var(--muted)}
+.list .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+.list .dot.g{background:var(--gmap)} .list .dot.a{background:transparent;border:2px dashed var(--approx)}
+.side h3{font-size:14px;margin:14px 0 4px;color:var(--muted);font-weight:500;letter-spacing:.04em}
+.side ul{margin:0;padding-left:18px} .side li{margin:2px 0}
+.side a{color:var(--gmap)}
+textarea{width:100%;min-height:80px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);padding:8px;box-sizing:border-box}
+
+/* vehicle card */
+#vcard{position:fixed;z-index:6;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 52px);width:min(290px,calc(100vw - 24px));padding:14px 16px}
+#vcard h2{font-family:var(--display);font-weight:400;font-size:22px;margin:2px 0 8px}
+.speed{display:flex;align-items:baseline;gap:6px}
+.speed b{font-size:34px;font-family:var(--display);font-weight:400;font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px;margin-top:6px}
+.kv span{color:var(--muted)}
+
+/* bottom */
+.hint{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);padding:6px 14px;font-size:13px;color:var(--muted);white-space:nowrap;max-width:calc(100vw - 120px);overflow:hidden;text-overflow:ellipsis}
+.zoom{position:fixed;z-index:3;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;flex-direction:column;overflow:hidden}
+.zoom button{border:0;background:transparent;width:40px;height:38px;font-size:20px}
+.zoom button+button{border-top:1px solid var(--line)}
+#toast{position:fixed;z-index:9;left:50%;top:calc(env(safe-area-inset-top,0px) + 84px);transform:translateX(-50%);padding:8px 16px;background:var(--ink);color:var(--bg);border-radius:10px;font-size:14px;box-shadow:var(--shadow);max-width:calc(100vw - 32px);text-align:center}
+#loading{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:var(--bg);font-family:var(--display);font-size:24px;transition:opacity .5s}
+#loading.gone{opacity:0;pointer-events:none}
+
+#clock{position:fixed;z-index:4;left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 78px);width:min(250px,calc(100vw - 24px));padding:9px 14px 6px;box-sizing:border-box}
+.clk-row{display:flex;align-items:baseline;gap:8px}
+#clkT{font-family:var(--display);font-weight:400;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+#clkP{color:var(--muted);font-size:14px}
+.live{margin-left:auto;font-size:11px;padding:1px 8px;border-radius:999px;background:#c0392b;color:#fff;letter-spacing:.04em}
+.clk-s{font-size:13px;color:var(--muted);line-height:1.35;margin-top:2px}
+/* landmark page */
+:root{--sheet:#f1f2ec;--card:#fbfbf7;--ink2:#2a3236}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--sheet:#12181b;--card:#1a2226;--ink2:#d7ddd6}}
+:root[data-theme="dark"]{--sheet:#12181b;--card:#1a2226;--ink2:#d7ddd6}
+#detail{position:fixed;inset:0;z-index:15;overflow-y:auto;overflow-x:hidden;background:var(--sheet);color:var(--ink);
+  padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));padding-block:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 40px)}
+#detail>*{max-width:1180px;margin-inline:auto}
+.d-top{display:flex;align-items:center;gap:16px;position:sticky;top:calc(-1 * env(safe-area-inset-top,0px) - 16px);z-index:2;padding-block:10px;flex-wrap:wrap;background:var(--sheet);margin-inline:-4px;padding-inline:4px}
+.d-crumb{font-family:var(--display);font-size:24px}.d-crumb i{font-style:normal;font-family:var(--body);font-size:13px;color:var(--muted);letter-spacing:.06em}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:500;text-decoration:none;cursor:pointer}
+.pill.dark{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.d-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:center;min-height:min(640px,78vh);padding-block:8px 20px}
+.d-eye{font-size:13px;letter-spacing:.08em;color:var(--muted);display:flex;gap:8px;align-items:center}
+.d-eye .dot{width:9px;height:9px;border-radius:50%}
+#dTitle{font-family:var(--display);font-weight:400;font-size:clamp(44px,6.4vw,96px);line-height:1.08;margin:10px 0 8px;text-wrap:balance}
+.d-tag{font-family:var(--display);font-size:clamp(20px,2.2vw,28px);margin:0 0 14px;color:var(--ink2)}
+.d-lead{font-size:17px;line-height:1.6;max-width:36em;margin:0 0 14px}
+.d-meta{font-size:13px;letter-spacing:.06em;color:var(--muted)}
+.d-stage{position:relative;min-width:0;aspect-ratio:1.15/1;max-width:100%}
+#dCanvas{width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+.d-hint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:12px;color:var(--muted);letter-spacing:.06em}
+.d-sec{padding-block:44px 8px;border-top:1px solid var(--line);margin-top:24px}
+.d-kick{font-size:12px;letter-spacing:.1em;color:var(--muted)}
+.d-sec h2{font-family:var(--display);font-weight:400;font-size:clamp(30px,4vw,48px);margin:6px 0 20px;text-wrap:balance}
+.d-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.d-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;min-width:0}
+.d-card.now{border-color:var(--ink)}
+.d-ic{width:40px;height:40px;border:1px solid var(--ink);border-radius:50%;display:grid;place-items:center;margin-bottom:14px}
+.d-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.d-card h3{font-family:var(--display);font-weight:400;font-size:24px;margin:0 0 8px}
+.d-card p,.d-card li{font-size:15px;line-height:1.6;color:var(--ink2);margin:0 0 6px}
+.d-card ul{margin:0;padding-left:18px}
+.d-live{display:inline-flex;align-items:center;gap:6px;font-size:12px;letter-spacing:.06em;color:#c0392b;margin-bottom:6px}
+.d-live::before{content:"";width:8px;height:8px;border-radius:50%;background:#c0392b;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.25}}
+.d-note{color:var(--muted);margin:-8px 0 18px;font-size:14px}
+.d-gal{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:auto auto;gap:12px}
+.d-fig{position:relative;margin:0;border-radius:14px;overflow:hidden;border:1px dashed var(--line);background:var(--card);min-width:0}
+.d-fig img{display:block;width:100%;height:100%;object-fit:cover;aspect-ratio:16/10}
+.d-fig:first-child{grid-row:span 2}.d-fig:first-child img{aspect-ratio:auto;height:100%}
+.d-fig figcaption{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 10px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.6));font-size:14px}
+.d-fig figcaption small{display:block;font-size:11px;letter-spacing:.08em;opacity:.85}
+.d-fig.ask{display:grid;place-items:center;text-align:center;padding:18px;color:var(--muted);font-size:14px}
+.d-loc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.d-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
+.d-small{font-size:12px;letter-spacing:.06em;color:var(--muted)}
+.d-svgwrap{overflow-x:auto;margin:8px 0}
+#dRel{width:100%;min-width:420px;height:auto;display:block}
+#dMini{width:100%;display:block;border-radius:10px;aspect-ratio:16/10}
+.d-near{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin-top:12px;font-size:14px}
+.d-near button{border:0;background:none;padding:0;text-align:left;color:var(--gmap);text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.d-near span{font-variant-numeric:tabular-nums;color:var(--muted)}
+.d-more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-bottom:24px}
+.d-mc{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;color:var(--ink)}
+.d-mc img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:var(--line)}
+.d-mc div{padding:12px 14px 14px}.d-mc small{font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.d-mc b{display:block;font-family:var(--display);font-weight:400;font-size:21px;margin:4px 0}
+.d-mc i{font-style:normal;font-size:12px;color:var(--accent);letter-spacing:.06em}
+.d-mc:hover{border-color:var(--ink)}
+@media (max-width:860px){.d-hero{grid-template-columns:1fr;min-height:0}.d-stage{order:-1}.d-loc{grid-template-columns:1fr}.d-gal{grid-template-columns:1fr 1fr}.d-fig:first-child{grid-column:span 2;grid-row:auto}.d-fig:first-child img{aspect-ratio:16/10}}
+@media (max-width:700px){
+  #clock{top:calc(env(safe-area-inset-top,0px) + 120px);width:min(210px,calc(100vw - 80px))}
+  .brand b{font-size:18px}
+  .side{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));width:auto;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);max-height:56%}
+  .hint{display:none}
+  #vcard{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+  .zoom{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 130px)}
+}
+@media (prefers-reduced-motion:reduce){.lbl,#loading{transition:none}}
+</style>
+</head>
+<body>
+
+
+<div id="loading">काकर्दे बुद्रुक रेखाटत आहे…</div>
+<canvas id="c" tabindex="0" aria-label="काकर्दे बुद्रुक गावाचा 3D नकाशा"></canvas>
+<div id="labels"></div>
+
+<header class="bar">
+  <div class="brand card"><small>माझं गाव · शहादा, नंदुरबार</small><b>काकर्दे <i>बुद्रुक</i></b></div>
+  <div class="grow"></div>
+  <div class="tools card" role="toolbar">
+    <button id="bList" aria-pressed="false">ठिकाणे ▾</button>
+    <button id="bAbout" aria-pressed="false">गावाविषयी</button>
+  </div>
+</header>
+
+<div id="clock" class="card">
+  <div class="clk-row"><b id="clkT">--:--</b><span id="clkP"></span><span id="clkLive" class="live">लाइव्ह</span></div>
+  <div id="clkS" class="clk-s"></div>
+</div>
+<aside id="panel" class="side card" hidden aria-live="polite"></aside>
+<aside id="listPanel" class="side card" hidden></aside>
+<aside id="aboutPanel" class="side card" hidden></aside>
+
+<div id="vcard" class="card" hidden>
+  <div class="eyebrow"><span id="vKind">वाहन</span><button class="x" id="vClose" aria-label="बंद करा">×</button></div>
+  <h2 id="vName">—</h2>
+  <div class="speed"><b id="vSpeed">०</b><span>किमी/तास</span></div>
+  <div class="kv">
+    <span>रस्ता</span><div id="vRoute">—</div>
+    <span>स्थिती</span><div id="vState">—</div>
+    <span>प्रवास</span><div id="vTrav">—</div>
+  </div>
+  <div class="row"><button class="btn primary" id="vFollow">◎ मागे जा (F)</button><button class="btn" id="vNext">पुढचे वाहन →</button></div>
+</div>
+
+<div class="hint card">ओढा · फिरवा &nbsp;/&nbsp; स्क्रोल · झूम &nbsp;/&nbsp; WASD · हलवा &nbsp;/&nbsp; ठिकाण किंवा वाहनावर क्लिक करा</div>
+<div class="zoom card"><button id="zIn" aria-label="जवळ">+</button><button id="zOut" aria-label="दूर">−</button></div>
+<div id="toast" hidden></div>
+
+<section id="detail" hidden aria-label="ठिकाणाची माहिती">
+  <div class="d-top"><button class="pill dark" id="dBack">← गावात परत</button><span class="d-crumb">माझं गाव <i>/ काकर्दे बुद्रुक</i></span></div>
+  <div class="d-hero">
+    <div class="d-text">
+      <div class="d-eye" id="dEye"></div>
+      <h1 id="dTitle"></h1>
+      <p class="d-tag" id="dTag"></p>
+      <p class="d-lead" id="dLead"></p>
+      <div class="d-meta" id="dMeta"></div>
+      <div class="row"><button class="pill dark" id="dMap">नकाशावर पाहा</button><a class="pill" id="dG" target="_blank" rel="noopener">Google Maps वर उघडा ↗</a></div>
+    </div>
+    <div class="d-stage"><canvas id="dCanvas" aria-label="ठिकाणाचे 3D लघुरूप"></canvas><div class="d-hint">ओढून फिरवा</div></div>
+  </div>
+  <div class="d-sec"><div class="d-kick">ठिकाणाविषयी</div><h2 id="dH2"></h2><div class="d-cards" id="dCards"></div></div>
+  <div class="d-sec"><div class="d-kick">चित्रे</div><h2 id="dGalH"></h2><p class="d-note">ही चित्रे या नकाशातील 3D लघुरूपाची आहेत, खरे फोटो नाहीत.</p><div class="d-gal" id="dGal"></div></div>
+  <div class="d-sec"><div class="d-kick">ठिकाण</div><h2>कुठे आहे</h2>
+    <div class="d-loc">
+      <div class="d-box"><div class="d-small">गावातील इतर ठिकाणांच्या तुलनेत</div><div class="d-svgwrap"><svg id="dRel" role="img" aria-label="इतर ठिकाणांपासूनचे अंतर"></svg></div><div class="d-small">अंतर नकाशावरून काढलेले, सरळ रेषेत आणि अंदाजे.</div></div>
+      <div class="d-box"><canvas id="dMini" aria-label="आजूबाजूचा नकाशा"></canvas><div class="d-near" id="dNear"></div></div>
+    </div></div>
+  <div class="d-sec"><div class="d-kick">आणखी पाहा</div><h2>काकर्दे बुद्रुकमध्ये आणखी</h2><div class="d-more" id="dMore"></div>
+    <div class="row"><button class="pill dark" id="dBack2">← गावात परत</button></div></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const MR="०१२३४५६७८९"; const mr=v=>String(v).replace(/\d/g,d=>MR[d]);
+const toastEl=$("#toast"); let toastT;
+function toast(t,ms=2600){toastEl.textContent=t;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>toastEl.hidden=true,ms);}
+if(!window.THREE){ $("#loading").textContent="3D नकाशा लोड झाला नाही. पान पुन्हा उघडा."; return; }
+
+/* ---------- map space: traced from the Google Maps satellite view (1876×882 px) ---------- */
+const CX=938, CY=441, PX=0.1, GW=187.6, GD=88.2;
+const toW=(px,py)=>({x:(px-CX)*PX, z:(py-CY)*PX});
+const toP=(x,z)=>[Math.round(x/PX+CX), Math.round(z/PX+CY)];
+let seed=11; const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+const smooth=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t);};
+function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a[1]>p[1])!==(b[1]>p[1]))&&(p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]))c=!c;}return c;}
+function distSeg(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1];let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1);t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);}
+function distLine(p,l){let m=1e9;for(let i=1;i<l.length;i++)m=Math.min(m,distSeg(p,l[i-1],l[i]));return m;}
+
+// user-drawn streets (white lines on the zoomed Google Maps view) converted to base map px
+const I4=p=>[Math.round(283+0.655*(p[0]-424)),Math.round(395+0.655*(p[1]-627))];
+const c4=a=>a.map(I4);
+const ROADS={
+  west:  c4([[0,625],[170,640],[350,650],[450,690],[545,740]]),
+  sw:    c4([[545,740],[548,860],[540,970]]).concat([[338,680],[310,750],[282,882]]),
+  main:  c4([[545,740],[650,770],[740,790],[880,820],[950,855]]).concat([[700,592],[800,640],[950,680],[1100,708],[1250,732],[1400,768],[1600,820],[1876,872]]),
+  gaon:  c4([[415,470],[470,510],[560,530],[650,560],[705,565],[800,560],[950,550],[1050,580],[1200,600],[1300,605],[1550,595],[1692,495]]).concat([[1150,250],[1185,130],[1225,0]]),
+  north: c4([[415,490],[412,460],[390,400],[340,300],[300,200],[260,90],[250,30]])
+};
+const LANES=[
+  [[175,480],[265,483],[412,490]], [[175,480],[172,640]], [[265,483],[270,560],[320,640],[360,665]],
+  [[412,490],[440,550],[440,600],[412,680]], [[430,550],[520,560],[600,595],[700,615],[770,640]],
+  [[545,410],[700,412],[780,430],[822,465],[808,560],[800,620],[770,680],[740,790]],
+  [[600,595],[605,670],[640,680],[700,660],[720,630]], [[605,640],[575,700],[548,740]],
+  [[745,750],[870,745],[1000,735],[1090,710],[1200,680],[1300,630],[1305,605]],
+  [[950,855],[1000,740]], [[775,700],[890,690]]
+].map(c4).concat([[[998, 687], [993, 786], [974, 882]], [[1208, 729], [1202, 780]], [[45, 299], [91, 402]]]);
+const ROAD_NAMES={west:"पश्चिमेकडील रस्ता",sw:"दक्षिण-पश्चिम रस्ता",main:"मुख्य रस्ता (पूर्वेकडे)",gaon:"गावातील रस्ता ते शेतशिवार",north:"उत्तरेकडील रस्ता"};
+const RIVER=[[1440,0],[1468,110],[1500,225],[1552,330],[1528,420],[1482,515],[1474,600],[1515,690],[1575,750],[1650,800],[1740,845],[1876,880]];
+const POND=[[915,150],[1010,140],[1032,230],[1022,318],[960,333],[905,300],[898,220]];
+const VILLAGE=[[130,228],[250,188],[330,200],[420,228],[500,228],[600,248],[700,278],[790,318],[805,392],[760,440],[700,470],[690,540],[600,540],[520,520],[430,482],[380,458],[320,432],[250,422],[150,402],[90,380],[80,320],[100,262]];
+const VNORTH=[[140,0],[232,0],[245,140],[255,188],[200,200],[160,150]];
+const VEAST=[[815,320],[905,320],[910,370],[820,372]];
+const BOUNDS=[ [[0,92],[80,180],[42,300],[0,400]], [[0,470],[22,640],[45,790]], [[1876,268],[1700,330],[1562,440],[1495,560],[1572,800],[1580,882]] ];
+
+function hAt(x,z){
+  const px=x/PX+CX, py=z/PX+CY;
+  const t=smooth(300,90,py);
+  let h=t*(1.5+1.0*Math.sin(x*0.13+1)*Math.cos(z*0.19)+0.55*Math.sin(x*0.41+z*0.27));
+  h+=0.12*Math.sin(x*0.9)*Math.cos(z*0.7)*(0.3+t);
+  const rd=distLine([px,py],RIVER); const g=smooth(14,46,rd); h=h*g+(1-g)*(-0.3);
+  return h;
+}
+
+/* ---------- ground texture ---------- */
+let GROUND_CV=null;
+function groundTexture(){
+  const TW=2048, s=TW/1876, TH=Math.ceil(882*s);
+  const cv=document.createElement("canvas"); cv.width=TW; cv.height=TH;
+  const c=cv.getContext("2d"); c.scale(s,s);
+  const poly=(pts,fill)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();if(fill){c.fillStyle=fill;c.fill();}};
+  const line=(pts,w,col,dash)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.lineWidth=w;c.strokeStyle=col;c.lineCap="round";c.lineJoin="round";c.setLineDash(dash||[]);c.stroke();c.setLineDash([]);};
+  c.fillStyle="#a88f6b"; c.fillRect(0,0,1876,882);
+  const gr=c.createLinearGradient(0,0,0,340); gr.addColorStop(0,"rgba(200,178,140,.45)"); gr.addColorStop(1,"rgba(214,192,156,0)"); c.fillStyle=gr; c.fillRect(0,0,1876,340);
+  seed=3;
+  for(let i=0;i<14000;i++){const x=rnd()*1876,y=rnd()*882;const v=rnd();c.fillStyle=v<.5?"rgba(120,96,64,.13)":"rgba(236,220,190,.16)";c.fillRect(x,y,2+rnd()*5,2+rnd()*4);}
+  for(let i=0;i<2600;i++){const x=rnd()*1876,y=rnd()*330;c.fillStyle="rgba(84,92,52,"+(.12+rnd()*.25)+")";c.beginPath();c.arc(x,y,1.5+rnd()*4,0,7);c.fill();}
+  // fields
+  const field=(pts,col,stripe,ang,gap)=>{poly(pts,col);if(!stripe)return;c.save();poly(pts);c.clip();c.strokeStyle=stripe;c.lineWidth=1.6;
+    for(let k=-1200;k<2400;k+=gap){c.beginPath();c.moveTo(k,0);c.lineTo(k+Math.tan(ang)*900,900);c.stroke();}c.restore();};
+  field([[1700,0],[1876,0],[1876,120],[1700,96]],"#8a9a58","rgba(60,80,30,.35)",0.2,6);
+  field([[700,430],[1350,380],[1340,700],[1200,722],[950,680],[800,640],[690,580]],"#c0a37e");
+  c.strokeStyle="rgba(110,86,58,.55)";c.lineWidth=2;
+  [[[860,420],[840,650]],[[1040,405],[1010,690]],[[1210,392],[1190,720]],[[700,520],[1345,470]],[[760,600],[1340,580]]].forEach(l=>line(l,2,"rgba(110,86,58,.5)"));
+  field([[1600,350],[1876,250],[1876,700],[1650,700]],"#a98472","rgba(90,60,55,.3)",1.2,9);
+  field([[60,450],[200,450],[190,560],[330,580],[320,700],[60,700]],"#a8a070","rgba(80,90,40,.35)",0.05,7);
+  field([[40,705],[300,712],[280,882],[40,882]],"#b29a74","rgba(90,70,50,.3)",-0.1,8);
+  field([[350,560],[470,545],[500,640],[470,700],[345,690]],"#7f9e55","rgba(50,90,30,.35)",0.0,6);
+  field([[470,600],[640,600],[700,700],[650,780],[480,770]],"#6f9a52","rgba(40,80,30,.45)",0.55,5);
+  field([[330,690],[460,705],[440,800],[320,790]],"#87a45f","rgba(40,80,30,.35)",0.1,6);
+  field([[640,705],[760,705],[760,882],[620,882]],"#8f6c69","rgba(60,40,40,.35)",0.25,6);
+  field([[760,660],[1000,700],[995,882],[740,882]],"#a6a56e","rgba(70,90,40,.3)",0.18,9);
+  field([[1010,700],[1190,722],[1195,882],[1010,882]],"#4f8a4a","rgba(30,70,30,.45)",0.05,4);
+  // village ground
+  poly(VILLAGE,"#b9a283"); poly(VNORTH,"#b9a283"); poly(VEAST,"#b7a080");
+  // pond (dharan)
+field(POND,"#7a9450","rgba(50,80,30,.35)",0.3,5);
+  // river: sandy bed + water + banks
+  line(RIVER,34,"rgba(120,140,90,.55)"); line(RIVER,22,"#c9b996"); line(RIVER,9,"#5f8088");
+  line([[1478,560],[1480,620],[1520,700],[1575,752]],22,"#5f8088");
+  // roads
+  Object.entries(ROADS).forEach(([k,r])=>{const w=k==="main"?12:k==="lane"||k==="north"?6:9;line(r,w+3,"rgba(120,96,70,.45)");line(r,w,k==="main"?"#b9ad9a":"#dccaa6");});
+  LANES.forEach(r=>{line(r,7,"rgba(120,96,70,.4)");line(r,5,"#d6c4a0");});
+  field([[1270,750],[1445,760],[1445,882],[1270,882]],"#b8b4a8","rgba(90,90,90,.35)",0,5);
+  field([[1200,780],[1265,780],[1265,882],[1200,882]],"#a99c88");
+  // boundary
+  BOUNDS.forEach(b=>{line(b,5,"rgba(255,255,255,.75)");line(b,4,"#d98c96",[10,8]);});
+  GROUND_CV=cv; const tex=new THREE.CanvasTexture(cv); tex.anisotropy=8; return tex;
+}
+
+/* ---------- three setup ---------- */
+const canvas=$("#c");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(38,1,0.5,900);
+camera.position.set(-6,62,78);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.target.set(-28,0,-2); controls.enableDamping=true; controls.dampingFactor=0.08;
+controls.maxPolarAngle=1.36; controls.minDistance=6; controls.maxDistance=210; controls.screenSpacePanning=false;
+
+const hemi=new THREE.HemisphereLight(0xe3ecf2,0x6d5a40,0.78); scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0d4,0.95); sun.position.set(-60,95,55); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-100,right:100,top:60,bottom:-60,near:10,far:300}); sun.shadow.bias=-0.0006;
+scene.add(sun);
+scene.fog=new THREE.Fog(0xcfdde3,180,420);
+
+// ground
+const gGeo=new THREE.PlaneGeometry(GW,GD,300,142); gGeo.rotateX(-Math.PI/2);
+const gp=gGeo.attributes.position; for(let i=0;i<gp.count;i++) gp.setY(i,hAt(gp.getX(i),gp.getZ(i))); gGeo.computeVertexNormals();
+const ground=new THREE.Mesh(gGeo,new THREE.MeshLambertMaterial({map:groundTexture()})); ground.receiveShadow=true; ground.userData.ground=true; scene.add(ground);
+// diorama skirt
+(function(){
+  const m=new THREE.MeshLambertMaterial({color:0x6b5238}); const n=120, edges=[];
+  for(let i=0;i<=n;i++)edges.push([-GW/2+GW*i/n,-GD/2]);
+  const sides=[[[-GW/2,-GD/2],[GW/2,-GD/2]],[[GW/2,-GD/2],[GW/2,GD/2]],[[GW/2,GD/2],[-GW/2,GD/2]],[[-GW/2,GD/2],[-GW/2,-GD/2]]];
+  sides.forEach(([a,b])=>{const pos=[];for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n;
+    const x0=a[0]+(b[0]-a[0])*t0,z0=a[1]+(b[1]-a[1])*t0,x1=a[0]+(b[0]-a[0])*t1,z1=a[1]+(b[1]-a[1])*t1;
+    const y0=hAt(x0,z0),y1=hAt(x1,z1),B=-4;
+    pos.push(x0,y0,z0,x0,B,z0,x1,y1,z1, x1,y1,z1,x0,B,z0,x1,B,z1);}
+    const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();
+    scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x6b5238,side:THREE.DoubleSide})));});
+  const base=new THREE.Mesh(new THREE.BoxGeometry(GW+3,1,GD+3),new THREE.MeshLambertMaterial({color:0x3e3226})); base.position.y=-4.5; scene.add(base);
+})();
+
+// river water ribbon
+(function(){
+  const pos=[]; const pts=RIVER.map(p=>toW(p[0],p[1]));
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);const nx=-dz/l*0.45,nz=dx/l*0.45;
+    const wA=(i>5&&i<9)?2.8:1, wB=(i>4&&i<8)?2.8:1;
+    const ya=hAt(a.x,a.z)+0.06, yb=hAt(b.x,b.z)+0.06;
+    pos.push(a.x-nx*wA,ya,a.z-nz*wA, a.x+nx*wA,ya,a.z+nz*wA, b.x+nx*wB,yb,b.z+nz*wB, a.x-nx*wA,ya,a.z-nz*wA, b.x+nx*wB,yb,b.z+nz*wB, b.x-nx*wB,yb,b.z-nz*wB);}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();
+  scene.add(new THREE.Mesh(g,new THREE.MeshPhongMaterial({color:0x4e7a86,shininess:90,side:THREE.DoubleSide,transparent:true,opacity:.9})));
+})();
+
+/* ---------- helpers ---------- */
+const MAT={};
+const mat=(c,o={})=>{const k=c+JSON.stringify(o);return MAT[k]||(MAT[k]=new THREE.MeshLambertMaterial(Object.assign({color:c},o)));};
+function box(w,h,d,c,x=0,y=0,z=0,par){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;if(par)par.add(m);return m;}
+function cyl(r1,r2,h,c,seg=10){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),mat(c));m.castShadow=true;return m;}
+function textTex(lines,bg,fg,w=512,h=160,size=60){
+  const cv=document.createElement("canvas");cv.width=w;cv.height=h;const c=cv.getContext("2d");
+  c.fillStyle=bg;c.fillRect(0,0,w,h);c.fillStyle=fg;c.textAlign="center";c.textBaseline="middle";
+  const L=[].concat(lines);L.forEach((t,i)=>{c.font=(i?Math.round(size*.62):size)+"px Mukta, 'Noto Sans Devanagari', sans-serif";c.fillText(t,w/2,h/2+(i-(L.length-1)/2)*size*0.95);});
+  const t=new THREE.CanvasTexture(cv);return t;
+}
+function sign(lines,bg,fg,w,h,par,x,y,z,ry=0){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:textTex(lines,bg,fg,512,Math.round(512*h/w)),side:THREE.DoubleSide}));
+  m.position.set(x,y,z);m.rotation.y=ry;par.add(m);return m;
+}
+const flags=[];
+function flagpole(par,x,z,hgt=3.2,saffron=false){
+  const p=cyl(0.04,0.05,hgt,0xdddddd,6);p.position.set(x,hgt/2,z);par.add(p);
+  let tex;
+  if(saffron){tex=null;}
+  else{const cv=document.createElement("canvas");cv.width=90;cv.height=60;const c=cv.getContext("2d");
+    c.fillStyle="#ff9933";c.fillRect(0,0,90,20);c.fillStyle="#fff";c.fillRect(0,20,90,20);c.fillStyle="#138808";c.fillRect(0,40,90,20);
+    c.strokeStyle="#000080";c.lineWidth=2;c.beginPath();c.arc(45,30,8,0,7);c.stroke();tex=new THREE.CanvasTexture(cv);}
+  const geo=saffron?new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0.3,0),new THREE.Vector3(0,-0.3,0),new THREE.Vector3(0.9,0,0)]):new THREE.PlaneGeometry(0.9,0.6);
+  if(saffron)geo.computeVertexNormals();
+  const f=new THREE.Mesh(geo,saffron?new THREE.MeshBasicMaterial({color:0xf07c16,side:THREE.DoubleSide}):new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
+  if(!saffron)f.geometry.translate(0.45,0,0);
+  f.position.set(x,hgt-0.32,z);par.add(f);flags.push(f);
+}
+
+/* ---------- people & dogs: shared parts ---------- */
+const PG={leg:new THREE.BoxGeometry(0.065,0.21,0.065).translate(0,-0.105,0),torso:new THREE.BoxGeometry(0.1,0.19,0.15),
+  head:new THREE.SphereGeometry(0.055,8,6),arm:new THREE.BoxGeometry(0.045,0.17,0.045).translate(0,-0.085,0),
+  skirt:new THREE.CylinderGeometry(0.06,0.1,0.22,8),bag:new THREE.BoxGeometry(0.06,0.1,0.11),tur:new THREE.CylinderGeometry(0.062,0.066,0.05,8),
+  hair:new THREE.SphereGeometry(0.059,8,6,0,Math.PI*2,0,Math.PI/2)};
+function personMesh(o){
+  const g=new THREE.Group(),body=new THREE.Group();g.add(body);const legs=[],arms=[];
+  [0.04,-0.04].forEach(z=>{const l=new THREE.Mesh(PG.leg,mat(o.legs||o.bottom));l.position.set(0,0.21,z);body.add(l);legs.push(l);});
+  const up=new THREE.Group();up.position.y=0.21;body.add(up);
+  const t=new THREE.Mesh(PG.torso,mat(o.shirt));t.position.y=0.095;up.add(t);
+  const h=new THREE.Mesh(PG.head,mat(o.skin||0x7a4e34));h.position.y=0.25;up.add(h);
+  if(o.hair){const hr=new THREE.Mesh(PG.hair,mat(0x1d1612));hr.position.y=0.256;up.add(hr);}
+  if(o.turban){const tb=new THREE.Mesh(PG.tur,mat(o.turban));tb.position.y=0.3;up.add(tb);}
+  [0.095,-0.095].forEach(z=>{const a=new THREE.Mesh(PG.arm,mat(o.arm||o.shirt));a.position.set(0,0.18,z);up.add(a);arms.push(a);});
+  if(o.saree){const sk=new THREE.Mesh(PG.skirt,mat(o.bottom));sk.position.y=0.11;body.add(sk);legs.forEach(l=>l.visible=false);}
+  if(o.bag){const b=new THREE.Mesh(PG.bag,mat(o.bag));b.position.set(-0.08,0.11,0);up.add(b);}
+  g.scale.setScalar((o.kid||1)*1.15);
+  return {g,legs,arms,up};
+}
+function pose(m,mode,t,ph){
+  const s=mode==="walk"?Math.sin(t*9+ph)*0.6:mode==="run"?Math.sin(t*14+ph)*0.9:0;
+  m.legs[0].rotation.z=s;m.legs[1].rotation.z=-s;m.arms[0].rotation.z=-s*0.8;m.arms[1].rotation.z=s*0.8;
+  m.up.rotation.z=mode==="bend"?-1.0:0;
+  if(mode==="bend"){m.arms[0].rotation.z=-0.5+Math.sin(t*3+ph)*0.45;m.arms[1].rotation.z=-0.5-Math.sin(t*3+ph)*0.45;}
+  if(mode==="talk"){m.arms[0].rotation.z=-0.3+Math.sin(t*2.2+ph)*0.35;}
+  if(mode==="run")m.g.position.y+=Math.abs(Math.sin(t*14+ph))*0.05;
+}
+
+/* ---------- landmarks ---------- */
+const LM=[
+ {id:"hanuman-mandir",name:"हनुमान मंदिर",cat:"श्रद्धा",px:625,py:448,user:true,r:2.4,
+  desc:["गावाच्या आत असलेले हनुमान मंदिर हे काकर्दे बुद्रुकमधील श्रद्धेचे मुख्य केंद्र आहे."],build:temple},
+ {id:"nardi-mata",name:"नर्दी माता मंदिर",cat:"श्रद्धा",px:1215,py:34,user:true,r:1.5,far:true,
+  desc:["गावापासून सुमारे ३ किमी अंतरावर नर्दी माता मंदिर आहे. इथे पुरातन काळापासून पूजा-अर्चा आणि उत्सव होत आले आहेत.","मंदिर या नकाशाच्या बाहेर आहे, म्हणून इथे त्या दिशेची पाटी दाखवली आहे."],build:signpost},
+ {id:"kochra-mata",en:"Kochra Mata Mandir Bari",name:"कोचरा माता मंदिर, बारी",short:"कोचरा माता मंदिर",cat:"श्रद्धा",px:140,py:8,gmap:true,r:1.6,
+  desc:["Google Maps वर \"Kochra Mata Mandir Bari\" नावाने नोंद असलेले मंदिर, गावाच्या उत्तरेकडील रस्त्याच्या टोकाला."],build:temple},
+ {id:"zp-shala",name:"जिल्हा परिषद प्राथमिक शाळा",short:"जि. प. शाळा",cat:"शिक्षण",px:245,py:375,user:true,r:3.6,
+  desc:["लहान मुलांच्या सुरुवातीच्या शिक्षणासाठी गावात जिल्हा परिषद प्राथमिक शाळा आहे. शाळा गावाच्या पश्चिम रस्त्यालगत, ज्योती किराणा शॉपशेजारी आहे."],build:zpSchool},
+ {id:"vidyalaya",name:"सौ. मंगलताई रमेश सोनवणे माध्यमिक विद्यालय",short:"माध्यमिक विद्यालय",cat:"शिक्षण",px:275,py:524,user:true,r:8,
+  desc:["पुढील शिक्षणासाठी गावातच सौ. मंगलताई रमेश सोनवणे माध्यमिक विद्यालय, काकर्दे बु. आहे. त्यामुळे हायस्कूलसाठी मुलांना बाहेरगावी जावे लागत नाही.","शाळेचे मोठे कुंपण असलेले आवार गावाच्या दक्षिणेला, मुख्य चौकाजवळ आहे."],build:highSchool},
+ {id:"grampanchayat",name:"ग्रामपंचायत कार्यालय",cat:"प्रशासन",px:104,py:347,user:true,r:3.4,
+  desc:["काकर्दे बुद्रुकचे स्वतःचे ग्रामपंचायत कार्यालय. गावातील सर्व विकासकामे, सरकारी योजना आणि ग्रामसभेच्या बैठका इथूनच चालतात."],build:panchayat},
+ {id:"dharan",name:"धरण",cat:"पाणी",px:1585,py:757,user:true,r:4,
+  desc:["गावाजवळ बांधलेले धरण गावातील पाण्याची पातळी टिकवून ठेवते आणि आजूबाजूच्या शेतीच्या सिंचनासाठी खूप उपयोगी आहे.","धरण नदीवर, यशस्वी ग्रीन हाऊसपासून सुमारे ५० मीटर पुढे आहे."],build:dam},
+ {id:"bus-stop",name:"बस थांबा",cat:"वाहतूक",px:392,py:506,approx:true,r:1.6,
+  desc:["गावाचा स्वतःचा बस थांबा. इथून आजूबाजूची गावे आणि शहादा, वडाळी यांसारख्या मुख्य ठिकाणी सहज जाता येते."],build:busStop},
+ {id:"sheti",name:"शेती व पिके",cat:"शेती",px:880,py:770,r:0,
+  desc:["इथले शेतकरी खूप मेहनती आहेत. सिंचनाची सोय असल्यामुळे शेतात अनेक प्रकारची पिके घेतली जातात."],
+  chips:["कापूस","बाजरी","गहू","कांदा","भुईमूग","पपई","टरबूज","डांगर (भोपळा)"],build:scarecrow},
+ {id:"green-house",en:"FM6F+4C",name:"यशस्वी ग्रीन हाऊस",cat:"शेती",px:1227,py:768,user:true,r:0,
+  desc:["मुख्य रस्त्यालगत, नदीकडे असलेले यशस्वी ग्रीन हाऊस. Google Maps वर याचा प्लस कोड FM6F+4C आहे."],build:greenhouse},
+ {id:"jyoti-kirana",en:"Jyoti Kirana Shop",name:"ज्योती किराणा शॉप",cat:"Google Maps",px:295,py:412,gmap:true,r:1.4,
+  desc:["Google Maps वर नोंद असलेले गावातील किराणा दुकान. Google Maps वर सध्या \"तात्पुरते बंद\" असे दाखवले आहे."],build:g=>shop(g,"ज्योती किराणा",0xe9b84a,0xa62a22)},
+ {id:"bharat-tyre",name:"भारत टायर सर्व्हिस",cat:"सेवा",px:318,py:425,user:true,r:1.6,
+  desc:["ज्योती किराणाच्या उजव्या बाजूला, रस्त्यालगत भारत टायर सर्व्हिस आहे. इथे मोटारसायकल, गाड्या आणि ट्रॅक्टरच्या टायरचे पंक्चर काढले जातात आणि टायर बदलले जातात.","दुकान सकाळी ८:३० ते रात्री ८:३० उघडे दाखवले आहे. उघडे असताना मिस्त्री काम करताना आणि गाड्या दुरुस्तीला आलेल्या दिसतात."],build:tyreShop},
+ {id:"sandip-kirana",en:"Sandip kirana store",name:"संदीप किराणा स्टोअर",cat:"Google Maps",px:405,py:362,gmap:true,r:1.4,
+  desc:["Google Maps वर नोंद असलेले गावातील किराणा दुकान."],build:g=>shop(g,"संदीप किराणा",0x8fc0d8,0x1f5c8f)},
+ {id:"kakashree-it",en:"KAKASHREE IT SOLUTIONS",name:"काकाश्री आयटी सोल्युशन्स",short:"काकाश्री IT",cat:"Google Maps",px:490,py:318,gmap:true,r:1.4,
+  desc:["Google Maps वर \"KAKASHREE IT SOLUTIONS\" नावाने नोंद असलेले ठिकाण."],build:g=>shop(g,"काकाश्री IT",0xe8e4f0,0x4a3a8a)},
+ {id:"mahale-poultry",en:"Mahale Son's Poultry Farm",name:"महाले सन्स पोल्ट्री फार्म",short:"महाले पोल्ट्री फार्म",cat:"Google Maps",px:271,py:773,gmap:true,r:3,
+  desc:["Google Maps वर नोंद असलेला पोल्ट्री फार्म, दक्षिण-पश्चिम रस्त्याजवळ."],build:poultry},
+ {id:"ghar",name:"घर",cat:"Google Maps",px:520,py:342,gmap:true,r:1.3,
+  desc:["Google Maps वर \"घर\" म्हणून सेव्ह केलेले ठिकाण."],build:home}
+];
+const CATS={"सेवा":"#7a4fa0","श्रद्धा":"#d0631c","शिक्षण":"#2f6f9e","प्रशासन":"#3f8a4e","पाणी":"#2f8a95","वाहतूक":"#b5262b","शेती":"#6c8b2f","Google Maps":"#2c6aa8"};
+
+function temple(g){
+  box(3,0.5,3,0xe8e1d2,0,0.25,0,g); box(2,1.5,2,0xe0702a,0,1.25,0,g);
+  const sh=new THREE.Mesh(new THREE.ConeGeometry(1.15,2.4,4),mat(0xe57c25));sh.position.y=3.2;sh.rotation.y=Math.PI/4;sh.castShadow=true;g.add(sh);
+  const k=new THREE.Mesh(new THREE.SphereGeometry(0.18,10,8),mat(0xe6b422));k.position.y=4.45;g.add(k);
+  box(1.2,0.9,0.8,0xf2ece0,0,0.95,1.3,g); box(0.5,0.7,0.05,0x7a2c10,0,0.85,1.71,g);
+  flagpole(g,0.9,-0.9,4.4,true); return 4.7;
+}
+function signpost(g){
+  const p=cyl(0.08,0.1,2.4,0x6b4a2b);p.position.y=1.2;g.add(p);
+  const s=sign(["नर्दी माता मंदिर","सुमारे ३ किमी →"],"#f4d03f","#4a2508",2.6,1.0,g,0,2.1,0,0); s.castShadow=true;
+  box(1,0.6,1,0xe0702a,1.6,0.3,0.6,g); const c=new THREE.Mesh(new THREE.ConeGeometry(0.45,0.8,4),mat(0xe57c25));c.position.set(1.6,1,0.6);c.rotation.y=Math.PI/4;g.add(c);
+  return 2.8;
+}
+function zpSchool(g){
+  [[0,-2.35,6,0.1],[0,2.35,6,0.1],[-3,0,0.1,4.7],[3,0,0.1,4.7]].forEach(([x,z,w,d])=>box(w,0.45,d,0xd9d2c3,x,0.22,z,g));
+  box(4.6,1.4,1.6,0xf0d98a,0,0.7,-1.3,g); box(4.6,0.35,1.6,0x3d7fb5,0,0.18,-1.3,g);
+  const r=box(5.1,0.12,2.1,0x8d969a,0,1.5,-1.2,g);r.rotation.x=-0.1;
+  for(let i=-1;i<=1;i++)box(0.6,0.55,0.05,0x5c4630,i*1.3,0.9,-0.48,g);
+  sign(["जि. प. प्राथमिक शाळा"],"#1f5c8f","#ffffff",3,0.45,g,0,1.85,-0.4,0);
+  flagpole(g,2,1.1,3); return 3.3;
+}
+function highSchool(g){
+  [[0,-5.15,14,0.12],[0,5.15,14,0.12],[-7,0,0.12,10.3],[7,0,0.12,10.3]].forEach(([x,z,w,d])=>box(w,0.5,d,0xe2ddd2,x,0.25,z,g));
+  box(1.7,1.6,9.6,0x9cc2d4,-5.55,0.8,-0.15,g); const r=box(2.1,0.14,10,0xb9c0c3,-5.55,1.68,-0.15,g); r.rotation.z=0.08;
+  for(let i=-4;i<=4;i++)box(0.05,0.55,0.55,0x30526a,-4.68,0.9,i*1.05-0.15,g);
+  sign(["सौ. मंगलताई रमेश सोनवणे","माध्यमिक विद्यालय"],"#7a1f1f","#fff6dc",4,1,g,-4.6,2.4,-0.15,Math.PI/2);
+  box(2.4,0.04,1.4,0xc9b38c,1.5,0.03,0,g);
+  flagpole(g,1.5,-1,3.6); return 3.6;
+}
+function panchayat(g){
+  box(4,2,3,0xf3f0e8,0,1,0,g); box(4.05,0.35,3.05,0x3f8a4e,0,0.18,0,g); box(4.3,0.2,3.3,0xe2ddd2,0,2.1,0,g);
+  box(1.6,0.25,0.9,0xe2ddd2,0,1.6,1.9,g); box(0.12,1.6,0.12,0xe2ddd2,-0.7,0.8,2.25,g); box(0.12,1.6,0.12,0xe2ddd2,0.7,0.8,2.25,g);
+  box(0.8,1.2,0.05,0x6e4a2a,0,0.6,1.52,g);
+  sign(["ग्रामपंचायत कार्यालय","काकर्दे बु."],"#ffffff","#1d5a2a",3.2,0.9,g,0,2.65,1.55,0);
+  flagpole(g,-1.4,2.4,3.4); return 3.6;
+}
+function busStop(g){
+  box(2.6,1.3,0.12,0xc9c2b2,0,0.65,-0.5,g); box(0.1,1.3,1,0xc9c2b2,-1.25,0.65,0,g); box(0.1,1.3,1,0xc9c2b2,1.25,0.65,0,g);
+  const r=box(3,0.1,1.4,0xb5262b,0,1.4,-0.05,g); r.rotation.x=0.12;
+  box(2.2,0.1,0.4,0x8a6b46,0,0.45,-0.25,g);
+  sign(["बस थांबा"],"#b5262b","#ffd64a",1.8,0.45,g,0,1.85,0.2,0);
+  return 2.3;
+}
+function scarecrow(g){
+  const p=cyl(0.05,0.05,1.8,0x6b4a2b,6);p.position.y=0.9;g.add(p);
+  box(1.2,0.08,0.08,0x6b4a2b,0,1.4,0,g); box(0.5,0.6,0.3,0xc23b22,0,1.35,0,g);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(0.2,10,8),mat(0xe8d5a8));h.position.y=1.85;g.add(h);
+  const hat=new THREE.Mesh(new THREE.ConeGeometry(0.35,0.3,10),mat(0xc9a64a));hat.position.y=2.1;g.add(hat);
+  return 2.4;
+}
+function shop(g,label,wall,accent){
+  const hx="#"+accent.toString(16).padStart(6,"0");
+  box(1.6,1.4,1.4,wall,0,0.7,0,g); const r=box(2.1,0.1,2,0x7f8a90,0,1.45,0.15,g); r.rotation.x=0.12;
+  box(1.0,0.9,0.05,accent,0,0.55,0.72,g);
+  sign([label],"#fff8e6",hx,1.5,0.36,g,0,1.2,0.74,0);
+  return 1.9;
+}
+function tyreShop(g){
+  box(2.2,1.2,0.1,0xd8d0c0,0,0.6,-0.55,g); box(0.1,1.2,1.1,0xd8d0c0,-1.05,0.6,0,g); box(0.1,1.2,1.1,0xd8d0c0,1.05,0.6,0,g);
+  const r=box(2.5,0.08,1.4,0x6f7b80,0,1.25,0.05,g); r.rotation.x=0.1;
+  sign(["भारत टायर सर्व्हिस"],"#1c1c1c","#ffd23f",2.2,0.4,g,0,1.52,0.6,0);
+  const TG=new THREE.TorusGeometry(0.16,0.07,6,12);
+  for(let i=0;i<5;i++){const t=new THREE.Mesh(TG,mat(0x222326));t.rotation.x=Math.PI/2;t.position.set(-0.7,0.07+i*0.13,-0.22);g.add(t);}
+  for(let i=0;i<3;i++){const t=new THREE.Mesh(TG,mat(0x2a2b2e));t.position.set(-0.15+i*0.27,0.23,-0.44);g.add(t);}
+  const big=new THREE.Mesh(new THREE.TorusGeometry(0.3,0.13,8,16),mat(0x1d1e21));big.position.set(0.6,0.43,0.7);big.rotation.y=0.3;g.add(big);
+  const comp=cyl(0.12,0.12,0.4,0xc0392b,10);comp.rotation.z=Math.PI/2;comp.position.set(0.7,0.15,-0.25);g.add(comp);
+  const mech=personMesh({shirt:0x34495e,bottom:0x2c3e50,skin:0x7a4e34});mech.g.position.set(0.15,0,0.78);g.add(mech.g);
+  const trac=tractor(0xc8312a,true);trac.scale.setScalar(0.5);trac.position.set(-0.3,0,1.45);g.add(trac);
+  const bk=bike(0x1b1d22,0x2e86c1);bk.scale.setScalar(0.55);bk.position.set(-0.4,0,1.3);g.add(bk);
+  g.userData.anim=(T,t)=>{const open=T>=30600&&T<73800;mech.g.visible=open;const ph=Math.floor(T/240)%3;
+    trac.visible=open&&ph!==1;bk.visible=open&&ph===1;if(open){pose(mech,"bend",t,0);big.rotation.z=ph===0?t*0.6:0;}};
+  return 1.9;
+}
+function dam(g){
+  const w=box(8,1.1,0.9,0x9c927f,0,0.25,0,g); w.rotation.y=Math.atan2(-7.5,-5);
+  for(let i=-3;i<=3;i++){const b=box(0.5,0.3,0.95,0x7d7465,0,0.85,0,g);b.position.set(i*1.0*Math.cos(w.rotation.y),0.85,-i*1.0*Math.sin(w.rotation.y));b.rotation.y=w.rotation.y;}
+  return 1.6;
+}
+function greenhouse(g){
+  box(1.4,1,1.2,0xe8e8e2,0,0.5,1.2,g);
+  const gh=new THREE.Group(); gh.position.set(6.6,0,6.8); g.add(gh);
+  const glass=new THREE.MeshLambertMaterial({color:0xeef3f2,transparent:true,opacity:.82});
+  for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(0.75,0.75,15,12,1,false,0,Math.PI),glass);m.rotation.z=Math.PI/2;m.rotation.y=0;m.position.set(0,1.2,-3.75+i*1.5);m.castShadow=true;gh.add(m);}
+  box(15,1.2,9,0xdfe6e4,0,0.6,0,gh);
+  sign(["यशस्वी ग्रीन हाऊस"],"#2f6a3a","#ffffff",3.2,0.55,gh,-4,1.5,4.55,0);
+  return 2;
+}
+function poultry(g){
+  for(let i=0;i<2;i++){box(6,0.9,1.4,0xe6e3db,0,0.45,i*2.2-1.1,g);const r=box(6.3,0.12,1.8,0xbfc4c6,0,1.0,i*2.2-1.1,g);r.rotation.x=i?0.12:-0.12;}
+  sign(["महाले सन्स पोल्ट्री फार्म"],"#ffffff","#5a3d12",2.6,0.5,g,-1.6,0.7,2.2,0);
+  return 2;
+}
+function home(g){
+  box(1.7,1.2,1.4,0xf0ece2,0,0.6,0,g); const r=box(2,0.14,1.7,0x2f6aa8,0,1.28,0,g); r.rotation.x=0.1;
+  box(0.4,0.8,0.05,0x6e4a2a,0,0.4,0.72,g); return 1.8;
+}
+
+// stored corrections (per viewer convenience)
+let moved={}; try{moved=JSON.parse(localStorage.getItem("kakarde-thikane-v2")||"{}")||{};}catch(e){moved={};}
+LM.forEach(l=>{ if(moved[l.id]){l.px=moved[l.id][0];l.py=moved[l.id][1];l.wasMoved=true;} });
+
+const pinGeo=new THREE.ConeGeometry(0.42,1,4); pinGeo.rotateX(Math.PI);
+LM.forEach(l=>{
+  const g=new THREE.Group(); g.userData.lm=l;
+  const top=l.build?l.build(g):1.2;
+  const w=toW(l.px,l.py); g.position.set(w.x,hAt(w.x,w.z),w.z);
+  g.rotation.y=l.id==="vidyalaya"||l.id==="zp-shala"?0:0;
+  scene.add(g);
+  const pin=new THREE.Mesh(pinGeo,new THREE.MeshBasicMaterial({color:CATS[l.cat]}));
+  pin.userData.lm=l; scene.add(pin);
+  l.group=g; l.pin=pin; l.top=top+1.2;
+});
+function placeLM(l){const w=toW(l.px,l.py);l.group.position.set(w.x,hAt(w.x,w.z)+(l.id==="dharan"?0.2:0),w.z);}
+LM.forEach(placeLM);
+
+/* ---------- houses (237 = census 2011 households) ---------- */
+const reserve=LM.filter(l=>l.r).map(l=>({x:l.px,y:l.py,r:l.r*10+6}));
+const roadList=Object.values(ROADS).concat(LANES);
+const houses=[];
+function okSpot(px,py,minGap){
+  for(const r of roadList) if(distLine([px,py],r)<8) return false;
+  for(const r of reserve) if(Math.hypot(px-r.x,py-r.y)<r.r) return false;
+  for(const h of houses) if(Math.hypot(px-h.px,py-h.py)<minGap) return false;
+  return true;
+}
+function scatter(poly,count,gap){
+  let xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  let n=0,tries=0;while(n<count&&tries<count*400){tries++;const px=x0+rnd()*(x1-x0),py=y0+rnd()*(y1-y0);
+    if(!inPoly([px,py],poly)||!okSpot(px,py,gap))continue;
+    // align to nearest road direction for street feel
+    houses.push({px,py,rot:(rnd()<.6?0.12:Math.PI/2+0.1)+(rnd()-.5)*0.25,w:0.95+rnd()*0.5,d:0.9+rnd()*0.5});n++;}
+}
+const inVil=(px,py)=>inPoly([px,py],VILLAGE)||inPoly([px,py],VNORTH)||inPoly([px,py],VEAST);
+// houses stand in rows along the lanes, fronts facing the street (as on the satellite view)
+function rowHouses(line,off,gap){
+  for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<6)continue;const ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L;
+    for(let s=5;s<L-3;s+=10.5+rnd()*2.5){const cx=a[0]+ux*s,cy=a[1]+uy*s;
+      for(const side of [-1,1]){if(houses.length>=237)return;if(rnd()<0.1)continue;
+        const nx=-uy*side,ny=ux*side,w=0.75+rnd()*0.35,d=1.1+rnd()*0.6,o=off+d*5,px=cx+nx*o,py=cy+ny*o;
+        if(!inVil(px,py)||!okSpot(px,py,gap))continue;
+        houses.push({px,py,rot:Math.atan2(-nx,-ny),w,d});}}}
+}
+seed=101;
+const ROWLINES=[ROADS.gaon,ROADS.north,ROADS.west].concat(LANES,[ROADS.main,ROADS.sw]);
+ROWLINES.forEach(l=>rowHouses(l,5.5,10));
+ROWLINES.forEach(l=>rowHouses(l,22,10));
+if(houses.length<237){const k=237-houses.length;scatter(VILLAGE,Math.ceil(k*0.8),12);scatter(VNORTH,k,12);}
+const HN=houses.length;
+const wallG=new THREE.BoxGeometry(1,1,1); wallG.translate(0,0.5,0);
+const roofG=new THREE.BoxGeometry(1,0.1,1);
+const walls=new THREE.InstancedMesh(wallG,new THREE.MeshLambertMaterial(),HN);
+const roofs=new THREE.InstancedMesh(roofG,new THREE.MeshLambertMaterial(),HN);
+const wins=new THREE.InstancedMesh(new THREE.BoxGeometry(0.26,0.26,0.04),new THREE.MeshBasicMaterial({color:0xffc35a}),HN);
+walls.castShadow=roofs.castShadow=true; walls.receiveShadow=roofs.receiveShadow=true;
+const WALLC=[0xe2d8c6,0xd4c2a2,0xeae4d6,0xc8b090,0x9fbfd0,0xdca9a0,0xe6d7a8,0xbfc9b5];
+const ROOFC=[0x8e9599,0x9aa4a8,0x7f878b,0xa8afb2,0xa6806a,0x8b9ca6,0x6f7b80];
+const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),P=new THREE.Vector3(),E=new THREE.Euler(),C=new THREE.Color();
+seed=55;
+houses.forEach((h,i)=>{
+  const w=toW(h.px,h.py),y=hAt(w.x,w.z); const sw=h.w, sd=h.d, sh=0.65+rnd()*0.4*(rnd()<.12?2.2:1);
+  E.set(0,h.rot,0);Q.setFromEuler(E);S.set(sw,sh,sd);P.set(w.x,y-0.05,w.z);M4.compose(P,Q,S);walls.setMatrixAt(i,M4);
+  walls.setColorAt(i,C.setHex(WALLC[Math.floor(rnd()*WALLC.length)]));
+  E.set(0.09*(rnd()<.5?1:-1),h.rot,0,"YXZ");Q.setFromEuler(E);S.set(sw+0.25,1,sd+0.25);P.set(w.x,y-0.05+sh+0.05,w.z);M4.compose(P,Q,S);roofs.setMatrixAt(i,M4);
+  roofs.setColorAt(i,C.setHex(ROOFC[Math.floor(rnd()*ROOFC.length)]));
+  const fx=Math.sin(h.rot)*(sd/2+0.02), fz=Math.cos(h.rot)*(sd/2+0.02);
+  E.set(0,h.rot,0);Q.setFromEuler(E);S.set(rnd()<.75?1:0.001,1,1);P.set(w.x+fx,y+sh*0.55,w.z+fz);M4.compose(P,Q,S);wins.setMatrixAt(i,M4);
+});
+scene.add(walls,roofs,wins); wins.visible=false;
+
+/* ---------- trees ---------- */
+const trees=[];
+function addTree(px,py,s,col){trees.push({px,py,s,col});}
+seed=909;
+const treeOK=(px,py)=>{for(const r of roadList) if(distLine([px,py],r)<8) return false; for(const h of houses) if(Math.hypot(px-h.px,py-h.py)<9) return false; for(const r of reserve) if(Math.hypot(px-r.x,py-r.y)<r.r) return false; return !inPoly([px,py],POND);};
+for(let i=0;i<5000&&trees.length<120;i++){const px=60+rnd()*760,py=180+rnd()*380;if((inPoly([px,py],VILLAGE)||inPoly([px,py],VNORTH))&&treeOK(px,py))addTree(px,py,0.55+rnd()*0.45,0);}
+for(let i=0;i<260;i++){const k=Math.floor(rnd()*(RIVER.length-1));const a=RIVER[k],b=RIVER[k+1],t=rnd();const side=rnd()<.5?-1:1;
+  const px=a[0]+(b[0]-a[0])*t+side*(16+rnd()*22),py=a[1]+(b[1]-a[1])*t+(rnd()-.5)*20; if(treeOK(px,py))addTree(px,py,0.7+rnd()*0.7,1);}
+for(let i=0;i<9000&&trees.length<720;i++){const px=rnd()*1876,py=rnd()*320;if(inPoly([px,py],VILLAGE)||inPoly([px,py],VNORTH))continue;if(rnd()<.7&&treeOK(px,py))addTree(px,py,0.45+rnd()*0.5,2);}
+[[0,560,1876,575],[340,545,700,560]].forEach(()=>{});
+for(let i=0;i<70;i++){const t=rnd(),k=Math.floor(t*(ROADS.main.length-1));const a=ROADS.main[k],b=ROADS.main[k+1],u=rnd();const px=a[0]+(b[0]-a[0])*u,py=a[1]+(b[1]-a[1])*u+(rnd()<.5?-14:14);if(treeOK(px,py))addTree(px,py,0.6+rnd()*0.4,0);}
+for(let i=0;i<40;i++){const px=50+rnd()*320,py=430+rnd()*450;if(treeOK(px,py)&&!inPoly([px,py],VILLAGE))addTree(px,py,0.6+rnd()*0.4,0);}
+// papaya orchard rows
+for(let py=680;py<875;py+=11)for(let px=760;px<995;px+=10){if(inPoly([px,py],[[760,660],[1000,700],[995,882],[740,882]]))trees.push({px:px+(rnd()-.5)*2,py,s:0.38,col:3});}
+const TN=trees.length;
+const trunkG=new THREE.CylinderGeometry(0.08,0.12,1,5);trunkG.translate(0,0.5,0);
+const crownG=new THREE.IcosahedronGeometry(1,0);
+const trunks=new THREE.InstancedMesh(trunkG,new THREE.MeshLambertMaterial({color:0x6a4d33}),TN);
+const crowns=new THREE.InstancedMesh(crownG,new THREE.MeshLambertMaterial(),TN);
+crowns.castShadow=true;trunks.castShadow=true;
+const TC=[[0x4f7a3a,0x5f8a40,0x3f6a34],[0x3d6e3c,0x4b7d44],[0x7d8650,0x6e7a46,0x8c8a58],[0x5f9a3e]];
+trees.forEach((t,i)=>{const w=toW(t.px,t.py),y=hAt(w.x,w.z);
+  E.set(0,rnd()*6,0);Q.setFromEuler(E);S.set(t.s,t.s*(t.col===3?1.6:1.1),t.s);P.set(w.x,y-0.05,w.z);M4.compose(P,Q,S);trunks.setMatrixAt(i,M4);
+  const cs=t.s*(t.col===2?0.7:t.col===3?0.55:1.05);S.set(cs,cs*(t.col===2?0.7:0.85),cs);P.set(w.x,y+t.s*(t.col===3?1.55:1.15),w.z);M4.compose(P,Q,S);crowns.setMatrixAt(i,M4);
+  const pal=TC[t.col];crowns.setColorAt(i,C.setHex(pal[Math.floor(rnd()*pal.length)]));});
+scene.add(trunks,crowns);
+
+// street lamps along village road
+const bulbs=[];
+(function(){const bulbMat=new THREE.MeshBasicMaterial({color:0xfff0b0});const glowMat=new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.25,depthWrite:false});
+  const r=ROADS.gaon.slice(0,9).concat(ROADS.west.slice(2));
+  r.forEach((p,i)=>{if(i%1)return;const w=toW(p[0],p[1]+10);const y=hAt(w.x,w.z);
+    const pole=cyl(0.04,0.05,2.2,0x55595b,5);pole.position.set(w.x,y+1.1,w.z);scene.add(pole);
+    const b=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,6),bulbMat);b.position.set(w.x,y+2.2,w.z);scene.add(b);
+    const gl=new THREE.Mesh(new THREE.SphereGeometry(0.7,10,8),glowMat);gl.position.copy(b.position);gl.visible=false;scene.add(gl);bulbs.push(gl);});
+})();
+// stars
+const stars=(function(){const n=900,pos=[];for(let i=0;i<n;i++){const th=Math.random()*Math.PI*2,ph=Math.random()*1.2;const R=380;pos.push(R*Math.cos(th)*Math.sin(ph),R*Math.cos(ph)*0.8+20,R*Math.sin(th)*Math.sin(ph));}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  const s=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false,fog:false}));s.visible=false;scene.add(s);return s;})();
+
+/* ---------- vehicles ---------- */
+function tractor(col,noTr){
+  const g=new THREE.Group();
+  box(1.4,0.5,0.62,col,0.1,0.6,0,g); box(0.75,0.5,0.52,col,0.78,0.62,0,g); box(0.55,0.32,0.95,col,-0.38,0.82,0,g);
+  [[-0.38,0.46,0.5,0.46],[-0.38,0.46,-0.5,0.46],[0.82,0.26,0.36,0.26],[0.82,0.26,-0.36,0.26]].forEach(([x,y,z,r])=>{const w=cyl(r,r,r>.3?0.26:0.18,0x24262a,14);w.rotation.x=Math.PI/2;w.position.set(x,y,z);g.add(w);});
+  const ex=cyl(0.04,0.04,0.5,0x333333,6);ex.position.set(0.95,1.1,0.16);g.add(ex);
+  box(0.26,0.42,0.28,0xf4f1ea,-0.38,1.2,0,g); const hd=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,6),mat(0x8a5a3c));hd.position.set(-0.36,1.52,0);g.add(hd);
+  box(0.28,0.1,0.3,0xffffff,-0.36,1.64,0,g);
+  if(!noTr){const tr=new THREE.Group();g.add(tr);box(1.9,0.5,1.15,0x3f6f8f,-1.95,0.78,0,tr);box(1.9,0.08,1.15,0x6b4a2b,-1.95,0.55,0,tr);
+  [0.62,-0.62].forEach(z=>{const w=cyl(0.3,0.3,0.18,0x24262a,12);w.rotation.x=Math.PI/2;w.position.set(-1.95,0.3,z);g.add(w);});
+  box(0.6,0.06,0.06,0x333333,-0.85,0.45,0,g);}
+  return addLights(g,1.16,0.65,0.2);
+}
+function bailgadi(){
+  const g=new THREE.Group();
+  [0.32,-0.32].forEach(z=>{box(1.0,0.5,0.36,0xf2efe6,1.25,0.75,z,g);box(0.32,0.3,0.24,0xeeeae0,1.85,0.88,z,g);
+    [[0.9,0.2],[0.9,-0.12],[1.6,0.12],[1.6,-0.12]].forEach(([x,dz])=>box(0.1,0.5,0.1,0xe6e2d8,x,0.25,z+dz,g));
+    [0.1,-0.1].forEach(h=>{const c=new THREE.Mesh(new THREE.ConeGeometry(0.04,0.25,5),mat(0x9a6b3c));c.position.set(1.85,1.15,z+h);c.rotation.z=h*3;g.add(c);});
+    box(0.25,0.22,0.3,0xa8742c,1.15,1.05,z,g);});
+  box(0.12,0.1,1.1,0x6b4a2b,1.6,1.05,0,g); box(1.3,0.08,0.08,0x6b4a2b,0.85,0.85,0,g);
+  box(1.4,0.14,1.05,0x8a5a2b,0,0.95,0,g); box(1.4,0.3,0.06,0x7a4d24,0,1.15,0.5,g); box(1.4,0.3,0.06,0x7a4d24,0,1.15,-0.5,g);
+  [0.6,-0.6].forEach(z=>{const w=new THREE.Mesh(new THREE.TorusGeometry(0.5,0.07,6,16),mat(0x5c3a1c));w.position.set(0,0.55,z);g.add(w);const hub=cyl(0.08,0.08,0.12,0x5c3a1c,6);hub.rotation.x=Math.PI/2;hub.position.set(0,0.55,z);g.add(hub);});
+  box(0.3,0.45,0.3,0xffffff,0.45,1.3,0,g); const hd=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,6),mat(0x7a4e34));hd.position.set(0.45,1.62,0);g.add(hd);
+  const ph=cyl(0.15,0.15,0.1,0xe8a21c,10);ph.position.set(0.45,1.76,0);g.add(ph);
+  return addLights(g,2.0,0.9,0,true);
+}
+function bike(col,shirt){
+  const g=new THREE.Group();
+  [0.46,-0.46].forEach(x=>{const w=new THREE.Mesh(new THREE.TorusGeometry(0.26,0.07,6,14),mat(0x1e2024));w.position.set(x,0.3,0);g.add(w);});
+  box(0.85,0.18,0.14,col,0,0.52,0,g); box(0.36,0.2,0.22,col,0.12,0.66,0,g); box(0.08,0.4,0.06,0x666666,0.45,0.6,0,g); box(0.05,0.05,0.5,0x333333,0.42,0.85,0,g);
+  box(0.24,0.42,0.3,shirt,-0.08,1.0,0,g); const hd=new THREE.Mesh(new THREE.SphereGeometry(0.13,8,6),mat(0x7e5236));hd.position.set(-0.04,1.34,0);g.add(hd);
+  return addLights(g,0.55,0.62,0,true);
+}
+function addLights(g,x,y,z,single){
+  const m=new THREE.MeshBasicMaterial({color:0xfff6c8});const ls=[];
+  (single?[0]:[z,-z]).forEach(zz=>{const l=new THREE.Mesh(new THREE.SphereGeometry(0.08,6,5),m);l.position.set(x,y,zz);l.visible=false;g.add(l);ls.push(l);});
+  const beam=new THREE.Mesh(new THREE.ConeGeometry(0.9,3,10,1,true),new THREE.MeshBasicMaterial({color:0xffeeaa,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide}));
+  beam.rotation.z=Math.PI/2;beam.position.set(x+1.5,y-0.2,0);beam.visible=false;g.add(beam);ls.push(beam);
+  g.userData.lights=ls;g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;
+}
+function mkPath(pxList){
+  const pts=pxList.map(p=>{const w=toW(p[0],p[1]);return new THREE.Vector3(w.x,0,w.z);});
+  // densify
+  const d=[];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];const n=Math.max(1,Math.ceil(a.distanceTo(b)/0.8));for(let k=0;k<n;k++)d.push(a.clone().lerp(b,k/n));}
+  d.push(pts[pts.length-1].clone());
+  d.forEach(p=>p.y=hAt(p.x,p.z)+0.03);
+  const cum=[0];for(let i=1;i<d.length;i++)cum.push(cum[i-1]+d[i].distanceTo(d[i-1]));
+  return {pts:d,cum,len:cum[cum.length-1]};
+}
+function along(path,s){
+  s=Math.max(0,Math.min(path.len,s));let lo=0,hi=path.cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(path.cum[m]<s)lo=m;else hi=m;}
+  const a=path.pts[lo],b=path.pts[hi],t=(s-path.cum[lo])/((path.cum[hi]-path.cum[lo])||1);
+  return {p:a.clone().lerp(b,t),dx:b.x-a.x,dz:b.z-a.z};
+}
+const rev=a=>a.slice().reverse();
+const VEH=[
+  {name:"लाल ट्रॅक्टर",kind:"ट्रॅक्टर",mk:()=>tractor(0xc8312a),route:"main",path:ROADS.main,kmh:18,s0:0.2},
+  {name:"निळा ट्रॅक्टर",kind:"ट्रॅक्टर",mk:()=>tractor(0x2f63a8),route:"gaon",path:ROADS.gaon,kmh:16,s0:0.6},
+  {name:"बैलगाडी",kind:"बैलगाडी",mk:bailgadi,route:"sw",path:ROADS.sw,kmh:6,s0:0.3},
+  {name:"बैलगाडी",kind:"बैलगाडी",mk:bailgadi,route:"north",path:ROADS.north,kmh:5,s0:0.5},
+  {name:"मोटारसायकल",kind:"मोटारसायकल",mk:()=>bike(0x1b1d22,0xd8532b),route:"west",path:ROADS.west.concat(ROADS.main.slice(1)),kmh:38,s0:0.1},
+  {name:"मोटारसायकल",kind:"मोटारसायकल",mk:()=>bike(0xb3202a,0x3a78c2),route:"gaon",path:ROADS.gaon,kmh:32,s0:0.15},
+  {name:"मोटारसायकल",kind:"मोटारसायकल",mk:()=>bike(0x23395f,0xf2f0e6),route:"sw",path:rev(ROADS.sw).concat(ROADS.main.slice(1)),kmh:35,s0:0.7}
+];
+const SPEED=0.075;
+VEH.forEach(v=>{v.obj=v.mk();v.obj.scale.setScalar(0.5);v.obj.userData.veh=v;scene.add(v.obj);v.P=mkPath(v.path);v.s=v.P.len*v.s0;v.dir=1;v.wait=0;v.trav=0;v.yaw=0;v.cur=v.kmh;});
+function updateVeh(v,dt){
+  if(v.wait>0){v.wait-=dt;v.cur=0;return;}
+  v.cur=v.kmh;
+  const step=v.kmh*SPEED*dt; v.s+=step*v.dir; v.trav+=v.kmh*dt/3600*20;
+  if(v.s>=v.P.len){v.s=v.P.len;v.dir=-1;v.wait=1.5;} if(v.s<=0){v.s=0;v.dir=1;v.wait=1.5;}
+  const a=along(v.P,v.s); let fx=a.dx*v.dir,fz=a.dz*v.dir;const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;
+  const off=0.32; // drive on the left
+  v.obj.position.set(a.p.x+fz*off,a.p.y,a.p.z-fx*off);
+  const target=Math.atan2(-fz,fx); let d=target-v.yaw; while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2; v.yaw+=d*Math.min(1,dt*6); v.obj.rotation.y=v.yaw;
+}
+
+/* ---------- labels ---------- */
+const labelsEl=$("#labels");
+LM.forEach(l=>{const b=document.createElement("button");b.className="lbl"+(l.approx?" approx":"")+(l.gmap?" gmap":"")+(l.cat==="Google Maps"?" small":"");
+  b.innerHTML='<span class="dot" style="background:'+CATS[l.cat]+'"></span>'+(l.short||l.name);b.title=l.name;b.onclick=()=>go(l.id);labelsEl.appendChild(b);l.el=b;});
+const V3=new THREE.Vector3();
+function updateLabels(t){
+  const W=innerWidth,H=innerHeight;
+  LM.forEach((l,i)=>{const gp=l.group.position;const bob=Math.sin(t*2+i)*0.15;
+    l.pin.position.set(gp.x,gp.y+l.top+bob,gp.z);l.pin.rotation.y=t*0.8;
+    V3.set(gp.x,gp.y+l.top+0.9,gp.z).project(camera);
+    if(V3.z>1||V3.x<-1.2||V3.x>1.2||V3.y<-1.2||V3.y>1.2){l.el.style.opacity=0;l.el.style.pointerEvents="none";return;}
+    l.el.style.opacity=1;l.el.style.pointerEvents="auto";
+    l.el.style.transform="translate("+((V3.x*.5+.5)*W)+"px,"+((-V3.y*.5+.5)*H)+"px) translate(-50%,-100%)";});
+}
+
+/* ---------- camera moves ---------- */
+let fly=null, follow=null;
+function flyTo(pos,dist,el=0.72){
+  const tgt=controls.target, az=Math.atan2(camera.position.x-tgt.x,camera.position.z-tgt.z);
+  const off=new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)).multiplyScalar(dist);
+  fly={k:0,ft:tgt.clone(),fp:camera.position.clone(),tt:pos.clone(),tp:pos.clone().add(off)};
+}
+const HOME={t:new THREE.Vector3(-28,0,-2),p:new THREE.Vector3(-6,62,78)};
+
+/* ---------- panels / routing ---------- */
+const panel=$("#panel"), listP=$("#listPanel"), aboutP=$("#aboutPanel");
+let current=null, movingId=null;
+function closeAll(){panel.hidden=listP.hidden=aboutP.hidden=true;$("#bList").setAttribute("aria-pressed","false");$("#bAbout").setAttribute("aria-pressed","false");LM.forEach(l=>l.el.classList.remove("active"));}
+function go(id){ if(location.hash==="#"+id) showRoute(); else location.hash=id; }
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function showLM(l){
+  closeAll(); current=l; l.el.classList.add("active");
+  const i=LM.indexOf(l);
+  const tag=l.user?'<span class="tag gmap">✓ तुम्ही नकाशावर दाखवलेली जागा</span>':l.gmap?'<span class="tag gmap">● Google Maps वरील खूण</span>':l.approx?'<span class="tag approx">◌ अंदाजे ठिकाण</span>':'<span class="tag">उपग्रह चित्रावरून</span>';
+  panel.innerHTML='<div class="eyebrow"><span>'+mr(i+1)+' / '+mr(LM.length)+' · '+esc(l.cat)+'</span><button class="x" id="pClose" aria-label="बंद करा">×</button></div>'+
+   '<h2>'+esc(l.name)+'</h2><p>'+tag+(l.wasMoved?' <span class="tag">तुम्ही हलवलेले</span>':'')+'</p>'+
+   l.desc.map(d=>'<p>'+esc(d)+'</p>').join("")+
+   (l.chips?'<div class="chips">'+l.chips.map(c=>'<span>'+esc(c)+'</span>').join("")+'</div>':'')+
+   (l.approx?'<p class="meta">हे ठिकाण Google Maps वर नाही, म्हणून अंदाजाने ठेवले आहे. खरी जागा वेगळी असेल तर खालचे बटण दाबून नकाशावर योग्य जागी टॅप करा.</p>':'')+
+   '<div class="row"><button class="btn" id="pPrev">← मागे</button><button class="btn" id="pNext">पुढे →</button><button class="btn" id="pMove">हे ठिकाण हलवा</button><button class="btn" id="pHome">पूर्ण गाव</button></div>';
+  panel.hidden=false;
+  $("#pClose").onclick=()=>{history.replaceState(null,"",location.pathname+location.search);closeAll();};
+  $("#pPrev").onclick=()=>showLM(LM[(i-1+LM.length)%LM.length]);
+  $("#pNext").onclick=()=>showLM(LM[(i+1)%LM.length]);
+  $("#pClose").onclick=()=>closeAll();
+  $("#pHome").onclick=()=>{fly={k:0,ft:controls.target.clone(),fp:camera.position.clone(),tt:HOME.t.clone(),tp:HOME.p.clone()};};
+  $("#pMove").onclick=()=>{movingId=l.id;toast("आता नकाशावर "+(l.short||l.name)+" ची खरी जागा टॅप करा",5000);};
+  follow=null; const gp=l.group.position; flyTo(new THREE.Vector3(gp.x,gp.y+1,gp.z),l.id==="sheti"||l.id==="green-house"||l.id==="vidyalaya"?28:l.far?22:16);
+}
+function showRoute(){
+  const id=location.hash.slice(1); const l=LM.find(x=>x.id===id);
+  if(l){showDetail(l);return;} closeDetail();
+  if(id==="gavavishayi")showAbout(); else if(id==="thikane")showList();
+}
+window.addEventListener("hashchange",showRoute);
+function showList(){
+  closeAll(); $("#bList").setAttribute("aria-pressed","true");
+  listP.innerHTML='<div class="eyebrow"><span>'+mr(LM.length)+' ठिकाणे</span><button class="x" id="lClose" aria-label="बंद करा">×</button></div><h2>ठिकाणे</h2>'+
+   '<p class="meta"><span class="tag gmap">● Google Maps वरील खूण</span> <span class="tag approx">◌ अंदाजे ठिकाण</span></p><div class="list">'+
+   LM.map(l=>'<button data-id="'+l.id+'"><span class="dot '+(l.gmap?'g':l.approx?'a':'')+'"></span><span>'+esc(l.name)+'</span><span class="cat">'+esc(l.cat)+'</span></button>').join("")+'</div>';
+  listP.hidden=false;
+  $("#lClose").onclick=closeAll;
+  listP.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>go(b.dataset.id));
+}
+function showAbout(){
+  closeAll(); $("#bAbout").setAttribute("aria-pressed","true");
+  const ch=Object.keys(moved).length;
+  aboutP.innerHTML='<div class="eyebrow"><span>गावाविषयी</span><button class="x" id="aClose" aria-label="बंद करा">×</button></div>'+
+  '<h2>काकर्दे बुद्रुक</h2><p>शहादा तालुका, नंदुरबार जिल्हा, महाराष्ट्र. पिन ४२५४२३.</p>'+
+  '<div class="facts"><div><b>'+mr("1,195")+'</b><span>लोकसंख्या (जनगणना २०११)</span></div><div><b>'+mr(237)+'</b><span>घरे / कुटुंबे (२०११)</span></div>'+
+  '<div><b>'+mr(473)+' हे.</b><span>गावाचे क्षेत्र</span></div><div><b>~'+mr(33)+' किमी</b><span>शहाद्यापर्यंत</span></div></div>'+
+  '<h3>नकाशा कसा बनवला</h3><p>रस्ते, नदी, शेते, गावाची हद्द आणि घरांचा भाग Google Maps च्या उपग्रह चित्रावरून त्याच जागी रेखाटले आहेत. नकाशावर '+mr(houses.length)+' घरे आहेत (जनगणनेत '+mr(237)+' कुटुंबे). इमारती चित्रासारख्या आहेत, हुबेहूब नाहीत.</p>'+
+  '<p>रस्ते आणि गल्ल्या, शाळा, हनुमान मंदिर, ग्रामपंचायत, धरण आणि ग्रीन हाऊस यांच्या जागा गावकऱ्यांनी नकाशावर दाखवल्याप्रमाणे आहेत. किराणा दुकाने, काकाश्री IT, पोल्ट्री फार्म आणि घर या Google Maps वरच्या खुणा आहेत. फक्त बस थांब्याची जागा अंदाजे आहे.</p>'+
+  '<h3>गावातली रोजची वेळ</h3><ul><li>गाव तुमच्या फोन किंवा कॉम्प्युटरच्या घड्याळाप्रमाणे लाइव्ह चालते. दिवस-रात्र सुद्धा त्याच वेळेप्रमाणे आपोआप बदलतात.</li><li>सकाळी १०:३० ला शाळा भरते, १०:०० पासून मुलं दप्तर घेऊन शाळेकडे जातात. संध्याकाळी ५ ला शाळा सुटते. रविवारी सुट्टी.</li><li>शेतकरी सकाळी ७:३० ते संध्याकाळी ६ पर्यंत शेतात काम करतात. रात्री शेतात कोणी नसते.</li><li>रात्री ७ नंतर लोक बस थांबा आणि ज्योती किराणाजवळ फिरायला जातात.</li><li>गावात '+mr(18)+' कुत्री आहेत: काही एका जागी बसून असतात, काही गल्ल्यांत फिरतात.</li></ul>'+
+  '<h3>कसे फिरायचे</h3><ul><li>ओढून गाव फिरवा, स्क्रोल किंवा चिमटीने झूम करा, WASD किंवा बाणांनी हलवा.</li><li>ठिकाणाच्या नावावर क्लिक करा; त्याची माहिती उघडेल.</li><li>ट्रॅक्टर, बैलगाडी किंवा मोटारसायकलवर क्लिक करा, F दाबून मागे जा.</li></ul>'+
+  '<h3>जागा दुरुस्त्या</h3>'+(ch?'<p>तुम्ही '+mr(ch)+' ठिकाणे हलवली आहेत. हा मजकूर कॉपी करून Claude ला पाठवा, म्हणजे ती कायमची दुरुस्त होतील:</p><textarea id="mvText" readonly>'+esc(LM.filter(l=>moved[l.id]).map(l=>l.name+": "+moved[l.id].join(", ")).join("\n"))+'</textarea><div class="row"><button class="btn primary" id="mvCopy">कॉपी करा</button><button class="btn" id="mvReset">मूळ जागा परत आणा</button></div>':'<p class="meta">एखादे ठिकाण चुकीच्या जागी असेल तर ते उघडा आणि "हे ठिकाण हलवा" दाबा.</p>')+
+  '<h3>स्रोत</h3><ul><li><a href="https://www.google.com/maps/place/Kakarde+Bk,+Maharashtra+425423/@21.4619841,74.6600143,1941m/data=!3m1!1e3" target="_blank" rel="noopener">Google Maps – काकर्दे बु.</a></li><li><a href="https://www.openstreetmap.org/?mlat=21.45405&mlon=74.67225#map=15/21.45405/74.67225" target="_blank" rel="noopener">OpenStreetMap</a></li><li><a href="https://www.census2011.co.in/data/village/525620-kakarde-bk-maharashtra.html" target="_blank" rel="noopener">जनगणना २०११ आकडे</a></li><li><a href="https://villageinfo.in/maharashtra/nandurbar/shahade/kakarde-bk.html" target="_blank" rel="noopener">villageinfo.in</a></li></ul>';
+  aboutP.hidden=false;
+  $("#aClose").onclick=closeAll;
+  const cp=$("#mvCopy"); if(cp)cp.onclick=()=>{const ta=$("#mvText");navigator.clipboard.writeText(ta.value).then(()=>toast("कॉपी झाले")).catch(()=>{ta.select();toast("मजकूर निवडला आहे, कॉपी करा");});};
+  const rs=$("#mvReset"); if(rs)rs.onclick=()=>{moved={};try{localStorage.removeItem("kakarde-thikane-v2");}catch(e){}toast("पान रीलोड केल्यावर मूळ जागा दिसतील");showAbout();};
+}
+$("#bList").onclick=()=>listP.hidden?showList():closeAll();
+$("#bAbout").onclick=()=>aboutP.hidden?showAbout():closeAll();
+
+/* ---------- day / night ---------- */
+let night=false;
+function setNight(n){
+  night=n;
+  const sky=n?0x0c1424:0xcfdde3; scene.background=new THREE.Color(sky); scene.fog.color.setHex(sky);
+  hemi.intensity=n?0.28:0.6; hemi.color.setHex(n?0x7088c0:0xe3ecf2); sun.intensity=n?0.22:0.78; sun.color.setHex(n?0x9fb4ff:0xfff0d4);
+  sun.position.set(n?50:-60,n?80:95,n?-30:55);
+  wins.visible=n; stars.visible=n; bulbs.forEach(b=>b.visible=n);
+  VEH.forEach(v=>v.obj.userData.lights.forEach(l=>l.visible=n));
+}
+{const hr=new Date().getHours(); setNight(hr<6||hr>=19);}
+
+/* ---------- picking ---------- */
+const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let down=null;
+canvas.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY};});
+canvas.addEventListener("pointerup",e=>{
+  if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6)return; down=null;
+  const r=canvas.getBoundingClientRect(); mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mouse,camera);
+  if(movingId){const hit=ray.intersectObject(ground)[0]; if(hit){const l=LM.find(x=>x.id===movingId);const [px,py]=toP(hit.point.x,hit.point.z);
+      l.px=px;l.py=py;l.wasMoved=true;moved[l.id]=[px,py];try{localStorage.setItem("kakarde-thikane-v2",JSON.stringify(moved));}catch(e){}
+      placeLM(l);movingId=null;toast(l.name+" नवीन जागी ठेवले");showLM(l);} return;}
+  const objs=[];VEH.forEach(v=>objs.push(v.obj));LM.forEach(l=>{objs.push(l.group,l.pin);});
+  const vis=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
+  const hit=ray.intersectObjects(objs,true).find(h=>vis(h.object));
+  if(!hit)return;
+  let o=hit.object;while(o&&!o.userData.veh&&!o.userData.lm)o=o.parent;
+  if(!o)return;
+  if(o.userData.lm)go(o.userData.lm.id); else showVeh(o.userData.veh);
+});
+let vSel=null;
+function showVeh(v){vSel=v;$("#vcard").hidden=false;$("#vKind").textContent=v.kind;$("#vName").textContent=v.name;$("#vRoute").textContent=ROAD_NAMES[v.route];}
+$("#vClose").onclick=()=>{$("#vcard").hidden=true;vSel=null;follow=null;};
+$("#vFollow").onclick=()=>toggleFollow();
+$("#vNext").onclick=()=>{const i=vSel?VEH.indexOf(vSel):-1;showVeh(VEH[(i+1)%VEH.length]);if(follow)follow=vSel;};
+function toggleFollow(){if(!vSel)return;follow=follow===vSel?null:vSel;$("#vFollow").textContent=follow?"◎ मागे जाणे थांबवा":"◎ मागे जा (F)";if(follow){fly=null;flyTo(vSel.obj.position.clone(),14,0.6);}}
+
+/* ---------- keys / zoom ---------- */
+const keys={};
+addEventListener("keydown",e=>{if(e.target.tagName==="TEXTAREA")return;keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==="f")toggleFollow();if(e.key==="Escape"){if(DET.open)leaveDetail();else{closeAll();movingId=null;}}});
+addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false;});
+function zoom(f){const off=camera.position.clone().sub(controls.target).multiplyScalar(f);if(off.length()<controls.minDistance||off.length()>controls.maxDistance)return;camera.position.copy(controls.target).add(off);}
+$("#zIn").onclick=()=>zoom(0.75); $("#zOut").onclick=()=>zoom(1.33);
+
+/* ---------- road graph for walkers and dogs ---------- */
+const GN=[];
+roadList.forEach((l,li)=>{let prev=-1;l.forEach((a,i)=>{
+  if(i===0){GN.push({x:a[0],y:a[1],l:li,nb:[]});prev=GN.length-1;return;}
+  const b=l[i-1],n=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/8));
+  for(let k=1;k<=n;k++){GN.push({x:b[0]+(a[0]-b[0])*k/n,y:b[1]+(a[1]-b[1])*k/n,l:li,nb:[]});const id=GN.length-1;GN[prev].nb.push(id);GN[id].nb.push(prev);prev=id;}});});
+for(let i=0;i<GN.length;i++)for(let j=i+1;j<GN.length;j++){if(GN[i].l===GN[j].l)continue;const dx=GN[i].x-GN[j].x;if(dx>12||dx<-12)continue;if(Math.hypot(dx,GN[i].y-GN[j].y)<12){GN[i].nb.push(j);GN[j].nb.push(i);}}
+function gtree(px,py){const n=GN.length,src=nearestNode(px,py),dist=new Float64Array(n).fill(Infinity),prev=new Int32Array(n).fill(-1),done=new Uint8Array(n);dist[src]=0;
+  for(let it=0;it<n;it++){let u=-1,bd=Infinity;for(let i=0;i<n;i++)if(!done[i]&&dist[i]<bd){bd=dist[i];u=i;}if(u<0)break;done[u]=1;
+    for(const v of GN[u].nb){const d=bd+Math.hypot(GN[u].x-GN[v].x,GN[u].y-GN[v].y);if(d<dist[v]){dist[v]=d;prev[v]=u;}}}
+  return {dist,prev};}
+function nearestNode(px,py,tr){let b=0,bd=Infinity;for(let i=0;i<GN.length;i++){if(tr&&!isFinite(tr.dist[i]))continue;const d=Math.hypot(GN[i].x-px,GN[i].y-py);if(d<bd){bd=d;b=i;}}return b;}
+function route(from,tr,to){const out=[from];let u=nearestNode(from[0],from[1],tr),g=0;while(u>=0&&g++<4000){out.push([GN[u].x,GN[u].y]);u=tr.prev[u];}out.push(to);return out;}
+
+/* ---------- daily life on a live clock ---------- */
+let simOffset=0, simMode="live";
+const simDate=()=>new Date(Date.now()+simOffset);
+const simSec=()=>{const d=simDate();return d.getHours()*3600+d.getMinutes()*60+d.getSeconds()+d.getMilliseconds()/1000;};
+function setSimTo(min){const d=new Date();simOffset=(min*60-(d.getHours()*3600+d.getMinutes()*60+d.getSeconds()))*1000;}
+const MIN=m=>m*60;
+const pick=a=>a[Math.floor(rnd()*a.length)];
+seed=4242;
+const SKIN=[0x8a5a3c,0x7a4e34,0x9a6844,0x6e4630,0xa0704a];
+const SAREE=[0xc0392b,0x8e44ad,0x16a085,0xd35400,0x2e86c1,0xd4ac0d,0xb03a6f,0x2f7d32];
+const SHIRT=[0xf2f0ea,0xe8dcc0,0xa9c8e8,0xd6e4d0,0xf0e0b0,0x9fb3c8,0xe0c7c7];
+const PANTS=[0x5a4632,0x4a4f57,0xeeeeee,0x3d3d3d,0x6b5b45];
+const YARD={zp:{x0:226,x1:262,y0:381,y1:395,face:[245,366]},vid:{x0:298,x1:334,y0:492,y1:560,face:[290,514]}};
+const SPOT={bus:[394,516],jyoti:[294,426],sandip:[405,374],tyre:[318,440]};
+const T_={zp:gtree(250,402),vid:gtree(352,522),bus:gtree(392,496),jyoti:gtree(294,430),sandip:gtree(405,372)};
+const FIELDS=[[[350,560],[470,545],[500,640],[470,700],[345,690]],[[470,600],[640,600],[700,700],[650,780],[480,770]],[[330,690],[460,705],[440,800],[320,790]],
+  [[760,660],[1000,700],[995,882],[740,882]],[[1010,700],[1190,722],[1195,882],[1010,882]],[[40,705],[300,712],[280,882],[40,882]],POND];
+const FT=FIELDS.map(f=>{const c=f.reduce((a,p)=>[a[0]+p[0]/f.length,a[1]+p[1]/f.length],[0,0]);return gtree(c[0],c[1]);});
+function randIn(poly){const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]);for(let i=0;i<200;i++){const p=[Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys))];if(inPoly(p,poly))return p;}return poly[0];}
+const homes=houses.filter(h=>inPoly([h.px,h.py],VILLAGE));
+const people=[];
+function mkPerson(o,kind){const m=personMesh(o);m.g.visible=false;scene.add(m.g);const p={m,segs:[],kind,ph:rnd()*6.28,lane:(rnd()-.5)*0.5};people.push(p);return p;}
+function walk(p,t0,list,sp,o){const P=mkPath(list);const t1=t0+P.len/sp;p.segs.push(Object.assign({a:t0,b:t1,k:"walk",P,sp},o));return t1;}
+function stay(p,t0,t1,pt,o){if(t1<=t0)return;const w=toW(pt[0],pt[1]);const s=Object.assign({a:t0,b:t1,k:"stay",x:w.x,z:w.z},o);if(o&&o.face){const f=toW(o.face[0],o.face[1]);s.fx=f.x;s.fz=f.z;}p.segs.push(s);}
+const yardPt=y=>[y.x0+rnd()*(y.x1-y.x0),y.y0+rnd()*(y.y1-y.y0)];
+// school children
+[["zp",22,0.72,0xf4f4f0,0x2a3a6a],["vid",26,0.86,0xa9c8e8,0x24345e]].forEach(([sc,n,k,sh,bt])=>{
+  for(let i=0;i<n;i++){const girl=rnd()<.5,h=pick(homes),home=[h.px,h.py];
+    const p=mkPerson({kid:k,shirt:sh,bottom:bt,skin:pick(SKIN),hair:girl,saree:girl,bag:pick([0x1f6fb2,0xc0392b,0x27ae60,0x8e44ad])},"kid");p.school=true;
+    const Y=YARD[sc],spot=yardPt(Y),list=route(home,T_[sc],spot),sp=0.13+rnd()*0.05;
+    const arr=walk(p,MIN(600)+rnd()*MIN(22),list,sp);
+    stay(p,arr,MIN(640),spot,{face:Y.face});
+    stay(p,MIN(780),MIN(820),yardPt(Y),{wander:0.35+rnd()*0.5,ws:0.5+rnd()*0.6,pose:"run"});
+    walk(p,MIN(1020)+rnd()*MIN(8),list.slice().reverse(),sp*1.1);}
+});
+// farmers: to the fields in the morning, back before dark
+for(let i=0;i<18;i++){const woman=rnd()<.45,h=pick(homes),home=[h.px,h.py],fi=Math.floor(rnd()*FIELDS.length);
+  let spot=randIn(FIELDS[fi]);if(spot[0]>200&&spot[0]<350&&spot[1]>465&&spot[1]<580)spot=randIn(FIELDS[0]);
+  const p=mkPerson(woman?{shirt:pick(SAREE),bottom:pick(SAREE),skin:pick(SKIN),hair:true,saree:true}:{shirt:pick(SHIRT),bottom:pick(PANTS),skin:pick(SKIN),turban:rnd()<.5?pick([0xf5f5f0,0xe67e22,0xf1c40f]):0},"farmer");
+  const list=route(home,FT[fi],spot),sp=0.15+rnd()*0.04;
+  const arr=walk(p,MIN(450)+rnd()*MIN(40),list,sp);
+  stay(p,arr,MIN(1050)+rnd()*MIN(30),spot,{pose:"bend",wander:0.25,ws:0.05+rnd()*0.05});
+  walk(p,MIN(1050)+rnd()*MIN(30)+MIN(30),list.slice().reverse(),sp);}
+// day errands: shop and bus stop
+for(let i=0;i<12;i++){const woman=rnd()<.5,h=pick(homes),home=[h.px,h.py];
+  const p=mkPerson(woman?{shirt:pick(SAREE),bottom:pick(SAREE),skin:pick(SKIN),hair:true,saree:true}:{shirt:pick(SHIRT),bottom:pick(PANTS),skin:pick(SKIN)},"day");
+  let t=MIN(420)+rnd()*MIN(240);
+  for(let k=0;k<2;k++){const dest=pick(["jyoti","sandip","bus","bus"]),c=SPOT[dest],spot=[c[0]+(rnd()-.5)*12,c[1]+(rnd()-.5)*8],list=route(home,T_[dest],spot);
+    t=walk(p,t,list,0.15);const st=t+MIN(5)+rnd()*MIN(dest==="bus"?30:12);stay(p,t,st,spot,{face:c,pose:"talk"});t=walk(p,st,list.slice().reverse(),0.15)+MIN(120)+rnd()*MIN(200);}}
+// evening: people stroll to the bus stop and Jyoti Kirana and chat
+for(let i=0;i<24;i++){const woman=rnd()<.3,h=pick(homes),home=[h.px,h.py],dest=rnd()<.55?"bus":"jyoti",c=SPOT[dest];
+  const p=mkPerson(woman?{shirt:pick(SAREE),bottom:pick(SAREE),skin:pick(SKIN),hair:true,saree:true}:{shirt:pick(SHIRT),bottom:pick(PANTS),skin:pick(SKIN),turban:rnd()<.2?0xf5f5f0:0},"evening");
+  const spot=[c[0]+(rnd()-.5)*16,c[1]+(rnd()-.5)*10],list=route(home,T_[dest],spot);
+  const arr=walk(p,MIN(1140)+rnd()*MIN(110),list,0.13);const st=arr+MIN(20)+rnd()*MIN(45);
+  stay(p,arr,st,spot,{face:c,pose:"talk"});walk(p,st,list.slice().reverse(),0.13);}
+function evalPerson(p,T,t,sunday){
+  if(p.school&&sunday){p.m.g.visible=false;return;}
+  let s=null;for(const q of p.segs)if(T>=q.a&&T<q.b){s=q;break;}
+  if(!s){p.m.g.visible=false;return;}
+  p.m.g.visible=true;let x,z,yaw,mode;
+  if(s.k==="walk"){const a=along(s.P,(T-s.a)*s.sp),l=Math.hypot(a.dx,a.dz)||1;x=a.p.x+a.dz/l*p.lane;z=a.p.z-a.dx/l*p.lane;yaw=Math.atan2(-a.dz,a.dx);mode="walk";}
+  else{x=s.x;z=s.z;mode=s.pose||"stand";
+    if(s.wander){const an=T*s.ws+p.ph,W=s.wander;x+=Math.cos(an)*W;z+=Math.sin(an*0.7)*W*0.6;yaw=Math.atan2(-Math.cos(an*0.7)*0.42*W,-Math.sin(an)*W);if(mode==="stand")mode="walk";}
+    else if(s.fx!==undefined)yaw=Math.atan2(-(s.fz-z),s.fx-x);else yaw=p.ph;}
+  p.m.g.position.set(x,hAt(x,z),z);p.m.g.rotation.y=yaw;pose(p.m,mode,t,p.ph);
+}
+// dogs: 18 village dogs, some always lying around, some roaming the lanes
+const DLEG=new THREE.BoxGeometry(0.035,0.1,0.035).translate(0,-0.05,0);
+const DOGC=[[0x9a6a3a,0x7a4f28],[0xc9a26b,0xa8824e],[0x2b2622,0x1a1714],[0xe8e2d6,0x9a6a3a],[0x8b5a2b,0xe8e2d6],[0xb08350,0x5a3d22]];
+function dogMesh(c){const g=new THREE.Group(),b=new THREE.Group();g.add(b);
+  const add=(geo,col,x,y,z)=>{const m=new THREE.Mesh(geo,mat(col));m.position.set(x,y,z);b.add(m);return m;};
+  add(new THREE.BoxGeometry(0.26,0.1,0.1),c[0],0,0.15,0);add(new THREE.BoxGeometry(0.09,0.09,0.08),c[0],0.15,0.22,0);add(new THREE.BoxGeometry(0.05,0.04,0.05),c[1],0.21,0.2,0);
+  [0.025,-0.025].forEach(z=>add(new THREE.BoxGeometry(0.02,0.045,0.02),c[1],0.14,0.28,z));
+  const tail=add(new THREE.BoxGeometry(0.1,0.025,0.025).translate(-0.05,0,0),c[1],-0.13,0.19,0);tail.rotation.z=-0.7;
+  const legs=[[0.09,0.035],[0.09,-0.035],[-0.09,0.035],[-0.09,-0.035]].map(([x,z])=>add(DLEG,c[0],x,0.1,z));
+  g.scale.setScalar(1.35);scene.add(g);return {g,b,legs,tail};}
+const dogOK=new Set();GN.forEach((n,i)=>{if(n.x<1000&&n.y<620&&(inVil(n.x,n.y)||n.y>380))dogOK.add(i);});
+const dogIdx=[...dogOK];
+const dogs=[];
+for(let i=0;i<18;i++){const node=pick(dogIdx),lazy=i<7;
+  dogs.push({m:dogMesh(pick(DOGC)),node,next:node,prev:-1,x:GN[node].x,y:GN[node].y,sp:3+rnd()*3,rest:lazy?99999:rnd()*20,lazy,lie:rnd()<.6,off:(rnd()-.5)*8,ph:rnd()*6,yaw:rnd()*6});}
+function updateDog(d,dt,t){
+  const m=d.m;
+  if(d.rest>0){d.rest-=dt;
+    if(d.lazy&&rnd()<dt/300){d.rest=0;}
+    m.b.position.y=d.lie?-0.1:-0.03;m.b.rotation.z=d.lie?0:0.35;m.legs.forEach((l,i)=>{l.visible=!d.lie&&i<2;l.rotation.z=0;});
+    m.tail.rotation.y=Math.sin(t*(d.lie?1:3)+d.ph)*0.4;
+  }else{
+    const tx=GN[d.next].x,ty=GN[d.next].y,dx=tx-d.x,dy=ty-d.y,L=Math.hypot(dx,dy);
+    if(L<0.5){d.prev=d.node;d.node=d.next;const nb=GN[d.node].nb.filter(j=>dogOK.has(j));let opts=nb.filter(j=>j!==d.prev);if(!opts.length)opts=nb;
+      d.next=opts.length?opts[Math.floor(Math.random()*opts.length)]:d.node;
+      if(Math.random()<(d.lazy?0.25:0.04)){d.rest=d.lazy?60+Math.random()*240:6+Math.random()*30;d.lie=Math.random()<.5;}}
+    else{const st=Math.min(L,d.sp*dt);d.x+=dx/L*st;d.y+=dy/L*st;const want=Math.atan2(-dy,dx);let df=want-d.yaw;while(df>Math.PI)df-=6.283;while(df<-Math.PI)df+=6.283;d.yaw+=df*Math.min(1,dt*8);}
+    m.b.position.y=0;m.b.rotation.z=0;const sw=Math.sin(t*14+d.ph)*0.6;m.legs.forEach((l,i)=>{l.visible=true;l.rotation.z=(i%2?sw:-sw)*(i<2?1:-1);});m.tail.rotation.y=Math.sin(t*10+d.ph)*0.5;
+  }
+  const ox=-Math.sin(d.yaw)*d.off,oy=-Math.cos(d.yaw)*d.off;const w=toW(d.x+ox,d.y+oy);
+  m.g.position.set(w.x,hAt(w.x,w.z),w.z);m.g.rotation.y=d.yaw;
+}
+const lmAnims=LM.filter(l=>l.group.userData.anim);
+
+/* ---------- clock ui ---------- */
+function periodOf(h){return h>=4&&h<12?"सकाळ":h>=12&&h<16?"दुपार":h>=16&&h<19?"संध्याकाळ":"रात्र";}
+function statusOf(T,sun){const m=T/60,out=[];
+  if(sun&&m>=540&&m<1080)out.push("रविवार: शाळेला सुट्टी");
+  else if(!sun){if(m>=600&&m<630)out.push("मुलं शाळेकडे निघाली आहेत");else if(m>=630&&m<640)out.push("शाळेत प्रार्थना चालू आहे");
+    else if(m>=780&&m<820)out.push("मधली सुट्टी: मुलं मैदानात खेळत आहेत");else if(m>=640&&m<1020)out.push("शाळा चालू आहे");else if(m>=1020&&m<1045)out.push("शाळा सुटली, मुलं घरी जात आहेत");}
+  if(m>=450&&m<1100)out.push("शेतात काम चालू आहे");
+  if(m>=1140&&m<1320)out.push("लोक बस थांबा आणि ज्योती किराणाजवळ गप्पा मारत आहेत");
+  if(m>=1350||m<300)out.push("गाव झोपलंय, फक्त कुत्री जागी आहेत");
+  return out.slice(0,2).join(" · ");}
+let lastClk=-1;
+
+/* ---------- landmark pages ---------- */
+const DET={open:null};
+const M_PER_PX=0.575, CENTER=[450,400];
+const DIRS=["पूर्वेला","ईशान्येला","उत्तरेला","वायव्येला","पश्चिमेला","नैऋत्येला","दक्षिणेला","आग्नेयेला"];
+const dirOf=(a,b)=>DIRS[(Math.round(Math.atan2(-(b[1]-a[1]),b[0]-a[0])/(Math.PI/4))+8)%8];
+const distM=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])*M_PER_PX;
+const fmtM=m=>m>=1000?mr((m/1000).toFixed(1))+" किमी":mr(Math.max(10,Math.round(m/10)*10))+" मी";
+const CATTAG={"श्रद्धा":"गावाचे श्रद्धास्थान","शिक्षण":"गावातील शिक्षणाचे ठिकाण","प्रशासन":"गावाचा कारभार इथून चालतो","पाणी":"गावाच्या पाण्याचा आधार","वाहतूक":"गावाला बाहेरच्या जगाशी जोडणारे ठिकाण","शेती":"गावाच्या मेहनतीची जमीन","सेवा":"गावातील रोजची सेवा","Google Maps":"Google Maps वर नोंद असलेले ठिकाण"};
+const ICON={info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  leaf:'<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7"/>',book:'<path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/>',tool:'<path d="M14 6a4 4 0 0 0 5 5l-8 8-3-3 8-8a4 4 0 0 1-2-2z"/>'};
+const ic=k=>'<div class="d-ic"><svg viewBox="0 0 24 24">'+ICON[k]+'</svg></div>';
+function liveText(l,T,sun){const m=T/60;
+  if(l.id==="zp-shala"||l.id==="vidyalaya"){if(sun)return "आज रविवार, शाळेला सुट्टी आहे.";
+    if(m<600)return "शाळा अजून भरायची आहे. सकाळी १०:३० ला शाळा भरते.";if(m<630)return "मुलं दप्तर घेऊन शाळेकडे येत आहेत.";if(m<640)return "शाळेच्या मैदानात प्रार्थना चालू आहे.";
+    if(m>=780&&m<820)return "मधली सुट्टी: मुलं मैदानात खेळत आहेत.";if(m<1020)return "शाळा चालू आहे, मुलं वर्गात आहेत.";if(m<1045)return "शाळा सुटली, मुलं घरी जात आहेत.";return "शाळा बंद आहे. उद्या सकाळी १०:३० ला भरेल.";}
+  if(l.id==="bharat-tyre")return m>=510&&m<1230?"दुकान उघडे आहे, मिस्त्री टायरचे काम करत आहे.":"दुकान आत्ता बंद आहे.";
+  if(l.id==="sheti"||l.id==="green-house")return m>=450&&m<1080?"शेतकरी शेतात काम करत आहेत.":"शेतात आत्ता कोणी काम करत नाही.";
+  if(l.id==="bus-stop")return m>=1140&&m<1320?"संध्याकाळी लोक इथे जमून गप्पा मारत आहेत.":m>=420&&m<1140?"दिवसा लोक इथे बसची वाट पाहत थांबतात.":"बस थांबा आत्ता शांत आहे.";
+  if(l.id==="jyoti-kirana")return m>=1140&&m<1320?"संध्याकाळी लोक दुकानाजवळ जमले आहेत.":"Google Maps वर दुकान तात्पुरते बंद दाखवले आहे.";
+  return statusOf(T,sun)||"गावात शांतता आहे.";}
+const fmtClock=T=>{const mm=Math.floor(T/60),h=Math.floor(mm/60),h12=(h%12)||12;return mr(h12+":"+String(mm%60).padStart(2,"0"))+" "+periodOf(h);};
+
+// 3D stage
+const dCanvas=$("#dCanvas");
+const dR=new THREE.WebGLRenderer({canvas:dCanvas,antialias:true,alpha:true});dR.setPixelRatio(Math.min(2,devicePixelRatio||1));dR.shadowMap.enabled=true;
+const tR=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true});tR.setPixelRatio(1);tR.setSize(640,400);tR.shadowMap.enabled=true;
+const dScene=new THREE.Scene(),dHemi=new THREE.HemisphereLight(0xeef2f4,0x7a6648,0.75);dScene.add(dHemi);
+const dSun=new THREE.DirectionalLight(0xfff0d8,0.85);dSun.position.set(-9,16,11);dSun.castShadow=true;dSun.shadow.mapSize.set(1024,1024);Object.assign(dSun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});dScene.add(dSun);
+const dCam=new THREE.PerspectiveCamera(30,1,0.1,300);
+const DIO={};
+function diorama(l){if(DIO[l.id])return DIO[l.id];
+  const g=new THREE.Group();
+  const tile=new THREE.Mesh(new THREE.BoxGeometry(16,0.8,16),mat(0xc9b28d));tile.position.y=-0.4;tile.receiveShadow=true;g.add(tile);
+  const lip=new THREE.Mesh(new THREE.BoxGeometry(16.3,1.2,16.3),mat(0x8a6a48));lip.position.y=-1.4;g.add(lip);
+  const road=new THREE.Mesh(new THREE.BoxGeometry(16,0.04,1.6),mat(0xddcaa5));road.position.set(0,0.02,6.2);road.receiveShadow=true;g.add(road);
+  const saved=[];l.group.traverse(o=>{saved.push([o,o.userData]);o.userData={};});const c=l.group.clone(true);saved.forEach(([o,u])=>o.userData=u);c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);
+  if(l.id==="dharan"){const w=c.children[0];c.rotation.y=-w.rotation.y;}
+  c.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(c),sz=b.getSize(new THREE.Vector3()),ct=b.getCenter(new THREE.Vector3());
+  const sc=Math.min(2.4,10/Math.max(sz.x,sz.z,1));c.scale.setScalar(sc);c.position.set(-ct.x*sc,-b.min.y*sc,-ct.z*sc);g.add(c);
+  if(l.id==="dharan"){const wt=new THREE.Mesh(new THREE.BoxGeometry(15.6,0.08,7),new THREE.MeshPhongMaterial({color:0x4f7f8a,shininess:80}));wt.position.set(0,0.05,-4.2);g.add(wt);road.visible=false;}
+  if(l.id==="sheti"){for(let i=-6;i<=6;i+=1.1){const r=box(14,0.18,0.45,0x6f9a52,0,0.09,i,g);r.castShadow=false;}road.visible=false;}
+  const TP=[[-6.5,-6.5],[6.5,-6.3],[-6.6,4.2],[6.4,4]];
+  TP.forEach(([x,z],i)=>{const tr=cyl(0.12,0.16,1.1,0x6a4d33,6);tr.position.set(x,0.55,z);g.add(tr);const cr=new THREE.Mesh(new THREE.IcosahedronGeometry(0.9+i*0.08,0),mat([0x4f7a3a,0x5f8a40,0x3f6a34,0x6a9448][i]));cr.position.set(x,1.6,z);cr.castShadow=true;g.add(cr);});
+  g.traverse(o=>{if(o.isMesh){o.castShadow=o.castShadow!==false;o.receiveShadow=true;}});
+  return DIO[l.id]=g;}
+function camAt(cam,yaw,el,R){cam.position.set(Math.sin(yaw)*Math.cos(el)*R,Math.sin(el)*R+1,Math.cos(yaw)*Math.cos(el)*R);cam.lookAt(0,1,0);}
+const TH={};
+function thumb(l,yaw=0.7,el=0.62,R=31){const k=l.id+yaw+el;if(TH[k])return TH[k];
+  const keep=[...dScene.children].filter(o=>o.userData.dio);keep.forEach(o=>dScene.remove(o));
+  const g=diorama(l);g.userData.dio=true;dScene.add(g);
+  const cam=new THREE.PerspectiveCamera(30,1.6,0.1,300);camAt(cam,yaw,el,R);tR.setClearColor(night?0x16202a:0xe6e8e0,1);
+  dScene.background=null;tR.render(dScene,cam);const url=tR.domElement.toDataURL("image/jpeg",0.85);
+  dScene.remove(g);keep.forEach(o=>dScene.add(o));return TH[k]=url;}
+let dYaw=0.7,dDrag=null;
+dCanvas.addEventListener("pointerdown",e=>{dDrag={x:e.clientX,y0:dYaw};dCanvas.setPointerCapture(e.pointerId);dCanvas.style.cursor="grabbing";});
+dCanvas.addEventListener("pointermove",e=>{if(dDrag)dYaw=dDrag.y0-(e.clientX-dDrag.x)*0.01;});
+const endDrag=()=>{dDrag=null;dCanvas.style.cursor="grab";};dCanvas.addEventListener("pointerup",endDrag);dCanvas.addEventListener("pointercancel",endDrag);
+
+function gLink(l){return l.en?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(l.en+" Kakarde Bk"):"https://www.google.com/maps/place/Kakarde+Bk,+Maharashtra+425423/@21.4540547,74.6722459,16z";}
+function showDetail(l){
+  closeAll();follow=null;$("#vcard").hidden=true;
+  DET.open=l;const i=LM.indexOf(l),pt=[l.px,l.py],T=simSec(),sun=simDate().getDay()===0;
+  const srcTag=l.gmap?"Google Maps वरील खूण":l.user?"गावकऱ्यांनी नकाशावर दाखवलेली जागा":l.approx?"अंदाजे जागा":"उपग्रह चित्रावरून";
+  const where=l.far?"गावापासून सुमारे ३ किमी, नकाशाबाहेर":"गावाच्या मध्यापासून "+dirOf(CENTER,pt)+", सुमारे "+fmtM(distM(CENTER,pt));
+  $("#dEye").innerHTML='<span class="dot" style="background:'+CATS[l.cat]+'"></span>'+mr(String(i+1).padStart(2,"0"))+" / "+mr(LM.length)+" · "+esc(l.cat)+" · "+esc(srcTag);
+  $("#dTitle").textContent=l.name; $("#dTag").textContent=CATTAG[l.cat]||"";
+  $("#dLead").textContent=l.desc[0]; $("#dMeta").textContent="काकर्दे बु. · शहादा · नंदुरबार · "+where;
+  $("#dG").href=gLink(l); $("#dG").textContent=l.en?"Google Maps वर उघडा ↗":"गाव Google Maps वर ↗";
+  $("#dH2").textContent=l.name+" बद्दल";
+  const cards=[];
+  cards.push('<div class="d-card">'+ic("info")+'<h3>माहिती</h3>'+l.desc.map(d=>'<p>'+esc(d)+'</p>').join("")+'</div>');
+  cards.push('<div class="d-card now">'+ic("clock")+'<div class="d-live">लाइव्ह · <span id="dClk">'+fmtClock(T)+'</span></div><h3>आत्ता इथे</h3><p id="dLive">'+esc(liveText(l,T,sun))+'</p></div>');
+  if(l.id==="zp-shala"||l.id==="vidyalaya")cards.push('<div class="d-card">'+ic("book")+'<h3>शाळेच्या वेळा</h3><ul><li>सकाळी १०:३० ला शाळा भरते</li><li>संध्याकाळी ५ वाजता सुटते</li><li>रविवारी सुट्टी</li></ul></div>');
+  if(l.chips)cards.push('<div class="d-card">'+ic("leaf")+'<h3>मुख्य पिके</h3><div class="chips">'+l.chips.map(c=>'<span>'+esc(c)+'</span>').join("")+'</div></div>');
+  if(l.id==="bharat-tyre")cards.push('<div class="d-card">'+ic("tool")+'<h3>इथे काय होते</h3><ul><li>मोटारसायकल आणि गाड्यांचे पंक्चर</li><li>ट्रॅक्टरचे मोठे टायर</li><li>टायर बदलणे आणि हवा भरणे</li></ul></div>');
+  cards.push('<div class="d-card">'+ic("pin")+'<h3>ठिकाण</h3><p>'+esc(where)+'.</p><p>'+esc(srcTag)+'.</p></div>');
+  $("#dCards").innerHTML=cards.join("");
+  // gallery
+  $("#dGalH").textContent=(l.short||l.name)+" जवळून";
+  const shots=[[0.7,0.62,30,"समोरून"],[2.5,0.4,27,"बाजूने"],[0.2,1.25,29,"वरून"],[-1.6,0.5,26,"मागून"]];
+  $("#dGal").innerHTML=shots.map(s=>'<figure class="d-fig"><img alt="'+esc(l.name)+', '+s[3]+'" src="'+thumb(l,s[0],s[1],s[2])+'"><figcaption>'+esc(l.short||l.name)+' · '+s[3]+'<small>3D लघुरूप · फोटो नाही</small></figcaption></figure>').join("");
+  // relative chart + mini map + nearby
+  drawRel(l); drawMini(l);
+  const others=LM.filter(o=>o!==l&&!o.far).map(o=>({o,d:distM(pt,[o.px,o.py])})).sort((a,b)=>a.d-b.d);
+  $("#dNear").innerHTML=others.slice(0,6).map(x=>'<button data-id="'+x.o.id+'">'+esc(x.o.short||x.o.name)+'</button><span>'+fmtM(x.d)+'</span>').join("");
+  $("#dNear").querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.id));
+  $("#dMore").innerHTML=others.slice(0,4).map(x=>'<button class="d-mc" data-id="'+x.o.id+'"><img alt="" src="'+thumb(x.o)+'"><div><small>'+esc(x.o.cat)+' · '+fmtM(x.d)+'</small><b>'+esc(x.o.short||x.o.name)+'</b><i>उघडा →</i></div></button>').join("");
+  $("#dMore").querySelectorAll(".d-mc").forEach(b=>b.onclick=()=>go(b.dataset.id));
+  // stage
+  [...dScene.children].filter(o=>o.userData.dio).forEach(o=>dScene.remove(o));
+  const g=diorama(l);g.userData.dio=true;dScene.add(g);dYaw=0.7;
+  $("#detail").hidden=false;$("#detail").scrollTop=0;sizeDetail();
+  document.title=l.name+" · काकर्दे बुद्रुक";
+}
+function sizeDetail(){const r=dCanvas.getBoundingClientRect();if(r.width<10)return;dR.setSize(r.width,r.height,false);dCam.aspect=r.width/r.height;dCam.updateProjectionMatrix();}
+addEventListener("resize",()=>{if(DET.open)sizeDetail();});
+function closeDetail(){if(!DET.open)return;DET.open=null;$("#detail").hidden=true;document.title="माझं गाव काकर्दे बुद्रुक";}
+function leaveDetail(){history.replaceState(null,"",location.pathname+location.search);closeDetail();}
+$("#dBack").onclick=leaveDetail;$("#dBack2").onclick=leaveDetail;
+$("#dMap").onclick=()=>{const l=DET.open;leaveDetail();showLM(l);};
+let dLast=0;
+function renderDetail(dt,t){
+  if(!dDrag)dYaw+=dt*0.12;camAt(dCam,dYaw,0.6,dCam.aspect<1?40:34);
+  dR.setClearColor(0x000000,0);dR.render(dScene,dCam);
+  if(t-dLast>20){dLast=t;const T=simSec(),e=$("#dLive");if(e&&DET.open){e.textContent=liveText(DET.open,T,simDate().getDay()===0);$("#dClk").textContent=fmtClock(T);}}
+}
+function drawRel(l){
+  const pts=LM.filter(o=>!o.far),xs=pts.map(o=>o.px),ys=pts.map(o=>o.py);
+  const x0=Math.min(...xs)-60,x1=Math.max(...xs)+60,y0=Math.min(...ys)-40,y1=Math.max(...ys)+40,W=640,H=Math.round(W*(y1-y0)/(x1-x0));
+  const X=v=>(v-x0)/(x1-x0)*W,Y=v=>(v-y0)/(y1-y0)*H;
+  const css=getComputedStyle(document.documentElement),ink=css.getPropertyValue("--ink").trim(),mu=css.getPropertyValue("--muted").trim(),ln=css.getPropertyValue("--line").trim(),ac=css.getPropertyValue("--accent").trim();
+  let g='';for(let i=1;i<8;i++){g+='<line x1="'+(W*i/8)+'" y1="0" x2="'+(W*i/8)+'" y2="'+H+'" stroke="'+ln+'"/>';}for(let i=1;i<5;i++){g+='<line x1="0" y1="'+(H*i/5)+'" x2="'+W+'" y2="'+(H*i/5)+'" stroke="'+ln+'"/>';}
+  const near=pts.filter(o=>o!==l).map(o=>({o,d:distM([l.px,l.py],[o.px,o.py])})).sort((a,b)=>a.d-b.d).slice(0,5);
+  near.forEach(n=>{const mx=(X(l.px)+X(n.o.px))/2,my=(Y(l.py)+Y(n.o.py))/2;g+='<line x1="'+X(l.px)+'" y1="'+Y(l.py)+'" x2="'+X(n.o.px)+'" y2="'+Y(n.o.py)+'" stroke="'+mu+'" stroke-dasharray="3 4"/><text x="'+mx+'" y="'+(my-3)+'" font-size="10" fill="'+mu+'" text-anchor="middle">'+fmtM(n.d)+'</text>';});
+  pts.forEach(o=>{const me=o===l;g+='<circle cx="'+X(o.px)+'" cy="'+Y(o.py)+'" r="'+(me?9:5)+'" fill="'+(me?ac:CATS[o.cat])+'" stroke="'+ink+'" stroke-width="'+(me?1.5:0.8)+'"/>'+(me?'<circle cx="'+X(o.px)+'" cy="'+Y(o.py)+'" r="15" fill="none" stroke="'+ac+'" stroke-dasharray="2 3"/>':'')+
+    '<text x="'+(X(o.px)+(me?13:8))+'" y="'+(Y(o.py)+4)+'" font-size="'+(me?13:11)+'" font-weight="'+(me?700:400)+'" fill="'+ink+'">'+esc(o.short||o.name)+'</text>';});
+  g+='<g transform="translate('+(W-26)+',24)"><circle r="14" fill="none" stroke="'+ink+'"/><path d="M0 -9 L4 4 L0 1 L-4 4 Z" fill="'+ink+'"/><text y="-18" font-size="10" text-anchor="middle" fill="'+mu+'">उ</text></g>';
+  const svg=$("#dRel");svg.setAttribute("viewBox","0 -10 "+(W+60)+" "+(H+20));svg.innerHTML=g;
+}
+function drawMini(l){
+  const cv=$("#dMini"),r=cv.getBoundingClientRect(),w=Math.max(320,Math.round(r.width||560)),h=Math.round(w/1.6);cv.width=w*2;cv.height=h*2;
+  const c=cv.getContext("2d"),span=l.far?520:260,sx=l.px-span/2,sy=Math.max(-40,l.py-span/3.2),k=cv.width/span;
+  c.fillStyle="#a88f6b";c.fillRect(0,0,cv.width,cv.height);
+  if(GROUND_CV){const s=GROUND_CV.width/1876;c.drawImage(GROUND_CV,sx*s,sy*s,span*s,span/1.6*s,0,0,cv.width,cv.height);}
+  c.save();c.scale(k,k);c.translate(-sx,-sy);
+  houses.forEach(hh=>{if(Math.abs(hh.px-l.px)>span||Math.abs(hh.py-l.py)>span)return;c.save();c.translate(hh.px,hh.py);c.rotate(-hh.rot);c.fillStyle="#8e9599";c.fillRect(-hh.w*5,-hh.d*5,hh.w*10,hh.d*10);c.restore();});
+  LM.forEach(o=>{const me=o===l;c.beginPath();c.arc(o.px,o.py,me?6:3.5,0,7);c.fillStyle=me?"#c0392b":CATS[o.cat];c.fill();c.lineWidth=1.2;c.strokeStyle="#fff";c.stroke();
+    c.font=(me?"bold 11px":"9px")+" Mukta, sans-serif";c.fillStyle="#1d2427";c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=3;const tx=o.short||o.name;c.strokeText(tx,o.px+8,o.py+4);c.fillText(tx,o.px+8,o.py+4);});
+  c.restore();
+}
+
+/* ---------- loop ---------- */
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+addEventListener("resize",resize); resize();
+const clock=new THREE.Clock(); let last=0;
+const fwd=new THREE.Vector3(), right=new THREE.Vector3();
+function loop(){
+  const dt=Math.min(0.05,clock.getDelta()), t=clock.elapsedTime;
+  if(DET.open){renderDetail(dt,t);requestAnimationFrame(loop);return;}
+  VEH.forEach(v=>updateVeh(v,dt));
+  const T=simSec(), hr=T/3600, sunday=simDate().getDay()===0;
+  const nn=hr<6||hr>=19; if(nn!==night)setNight(nn);
+  VEH.forEach(v=>{if(v.kind!=="मोटारसायकल")v.obj.visible=hr>=6&&hr<20.5;});
+  people.forEach(p=>evalPerson(p,T,t,sunday));
+  dogs.forEach(d=>updateDog(d,dt,t));
+  lmAnims.forEach(l=>l.group.userData.anim(T,t));
+  const mm=Math.floor(T/60);
+  if(mm!==lastClk){lastClk=mm;const h=Math.floor(mm/60),mi=mm%60,h12=(h%12)||12;
+    $("#clkT").textContent=mr(h12+":"+String(mi).padStart(2,"0"));$("#clkP").textContent=periodOf(h);$("#clkS").textContent=statusOf(T,sunday);}
+  flags.forEach((f,i)=>f.rotation.y=Math.sin(t*3+i)*0.35);
+  // WASD
+  let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0), mz=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
+  if(mx||mz){camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();right.crossVectors(fwd,camera.up).normalize();
+    const sp=camera.position.distanceTo(controls.target)*0.9*dt;const mv=fwd.multiplyScalar(mz*sp).add(right.multiplyScalar(mx*sp));
+    controls.target.add(mv);camera.position.add(mv);fly=null;follow=null;}
+  if(fly){fly.k=Math.min(1,fly.k+dt/1.3);const e=fly.k<.5?2*fly.k*fly.k:1-Math.pow(-2*fly.k+2,2)/2;
+    controls.target.lerpVectors(fly.ft,fly.tt,e);camera.position.lerpVectors(fly.fp,fly.tp,e);if(fly.k>=1)fly=null;}
+  if(follow&&!fly){const d=follow.obj.position.clone().sub(controls.target).multiplyScalar(Math.min(1,dt*4));controls.target.add(d);camera.position.add(d);}
+  controls.update();
+  if(vSel&&t-last>0.25){last=t;$("#vSpeed").textContent=mr(Math.round(vSel.cur));$("#vState").textContent=vSel.wait>0?"वळण घेत आहे":"चालू";
+    $("#vTrav").textContent=mr(vSel.trav.toFixed(1))+" किमी";}
+  updateLabels(t);
+  renderer.render(scene,camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+setTimeout(()=>{$("#loading").classList.add("gone");showRoute();},250);
+})();
+</script>
+
+</body>
+</html>
